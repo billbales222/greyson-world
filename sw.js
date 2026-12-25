@@ -1,0 +1,71 @@
+'use strict';
+// All releases use the original launcher. Only activate after the complete
+// matching set is available. Never reload a ride in progress.
+const PREFIX='ride-workshop-shell-';
+const VERSION=PREFIX+'pages-9e33ba192367';
+const base=self.registration.scope;
+// GitHub Pages serves the test launcher at its filename.
+const assets=new Set([
+  './','try.html','rehearsal.js','manifest.webmanifest','apple-touch-icon.png','Nunito_700Bold.ttf',
+  'style.css','invent.css','logo.svg','meadow.webp','summit.webp',
+  'speedboat.webp','truck.webp','boat.mp3','coaster.mp3','mine.mp3','car.mp3','tile0.webp','tile1.webp','tile2.webp','ear.js','fox.js','props.js',
+  'scenery.js','everest.js','alpine.js','wind.js','tunnel.js',
+  'inventart.js','phrases.js','world.js','front.js','game.js','offline.js'
+].map(path=>new URL(path,base).href));
+
+async function install(){
+  const shell=await caches.open(VERSION);
+  // addAll commits the batch together. A failed download leaves the active
+  // release alone. Never follow a sign-in redirect or send account cookies.
+  try{
+    await shell.addAll([...assets].map(url=>new Request(url,{
+      credentials:'omit',redirect:'error',mode:'same-origin',cache:'reload'
+    })));
+    const home=await shell.match(base,{ignoreVary:true});
+    const html=await home.text();
+    if(!html.includes('id="stage"')||!html.includes('src="offline.js"')||!html.includes('src="game.js"'))throw Error('Missing game');
+    for(const url of assets){
+      if(url===base)continue;
+      const file=await shell.match(url,{ignoreVary:true});
+      if(!file||file.redirected||(url!==base+'try.html'&&/text\/html/i.test(file.headers.get('content-type'))))throw Error('Missing game file');
+      if(url===base+'phrases.js'&&!(await file.text()).includes('jumpSizes'))throw Error('Older recipes');
+      if(url===base+'world.js'&&!(await file.text()).includes('window.TruckRide'))throw Error('Older ride');
+      if(url===base+'try.html'&&!(await file.text()).includes('rehearsal.js'))throw Error('Older test page');
+      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 11.'))throw Error('Older test script');
+      if(url===base+'ear.js'&&!(await file.text()).includes('truck mud crush stunt'))throw Error('Older listener');
+      if(url===base+'game.js'&&!(await file.text()).includes('foxDotsLaunch'))throw Error('Older game script');
+      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 11.'))throw Error('Older game styles');
+    }
+  }catch(err){
+    await caches.delete(VERSION);
+    throw err;
+  }
+}
+self.addEventListener('install',event=>event.waitUntil(install().then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  await self.clients.claim();
+  for(const key of await caches.keys()){
+    if(key.startsWith(PREFIX)&&key!==VERSION)await caches.delete(key);
+  }
+})()));
+
+self.addEventListener('fetch',event=>{
+  const req=event.request;
+  if(req.method!=='GET'||req.headers.has('authorization')||req.headers.has('range'))return;
+  const key=req.url===base+'index.html'?base:req.url;
+  // Exact URLs exclude other origins, query strings, account paths and APIs.
+  if(!assets.has(key))return;
+  event.respondWith((async()=>{
+    const cached=await caches.match(key,{cacheName:VERSION,ignoreVary:true}).catch(()=>null);
+    return cached||fetch(req);
+  })());
+});
+
+self.addEventListener('message',event=>{
+  if(event.data!=='check-ride-copy'||!event.ports[0])return;
+  event.waitUntil((async()=>{
+    const keys=await (await caches.open(VERSION)).keys();
+    const stored=new Set(keys.map(req=>req.url));
+    event.ports[0].postMessage([...assets].every(url=>stored.has(url)));
+  })());
+});

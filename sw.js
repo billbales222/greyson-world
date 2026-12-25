@@ -2,7 +2,7 @@
 // All releases use the original launcher. Only activate after the complete
 // matching set is available. Never reload a ride in progress.
 const PREFIX='ride-workshop-shell-';
-const VERSION=PREFIX+'pages-9e33ba192367';
+const VERSION=PREFIX+'pages-d08020b8214b';
 const base=self.registration.scope;
 // GitHub Pages serves the test launcher at its filename.
 const assets=new Set([
@@ -31,10 +31,10 @@ async function install(){
       if(url===base+'phrases.js'&&!(await file.text()).includes('jumpSizes'))throw Error('Older recipes');
       if(url===base+'world.js'&&!(await file.text()).includes('window.TruckRide'))throw Error('Older ride');
       if(url===base+'try.html'&&!(await file.text()).includes('rehearsal.js'))throw Error('Older test page');
-      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 11.'))throw Error('Older test script');
-      if(url===base+'ear.js'&&!(await file.text()).includes('truck mud crush stunt'))throw Error('Older listener');
-      if(url===base+'game.js'&&!(await file.text()).includes('foxDotsLaunch'))throw Error('Older game script');
-      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 11.'))throw Error('Older game styles');
+      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 12.'))throw Error('Older test script');
+      if(url===base+'ear.js'&&!(await file.text()).includes('captureRevision:2'))throw Error('Older listener');
+      if(url===base+'game.js'&&!(await file.text()).includes('Ride Park voice pack 12.'))throw Error('Older game script');
+      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 12.'))throw Error('Older game styles');
     }
   }catch(err){
     await caches.delete(VERSION);

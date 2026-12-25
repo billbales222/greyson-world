@@ -53,19 +53,52 @@
       return sum/step;
     });
   }
-  function features(data,sr) {
-    const samples = resample(data,sr);
+  // The live detector and the saved feature boundaries use the same room
+  // estimate. A single finger tap must not set the threshold for a whole
+  // quiet answer. The minimum is still above very low microphone hiss.
+  function envelope(levels){
+    const sorted=levels.slice().sort((a,b)=>a-b);
+    const floor=sorted[Math.floor(sorted.length*.12)];
+    let peak=sorted.at(-1);
+    if(peak>sorted.at(-4)*4){
+      let i=sorted.length-1;
+      while(i>0&&sorted[i]>sorted.at(-4)*2)i--;
+      peak=sorted[i];
+    }
+    const gate=Math.max(.00045,peak*.053,floor*2.6);
+    return {floor,peak,gate};
+  }
+  // A tap can cross two overlapping analysis windows. Ignore only an
+  // unusually loud, brief impulse isolated *before* the rest of the sound.
+  // Preserve onsets next to vowels, and every part of the answer itself.
+  function onset(levels,gate,peak){
+    const first=levels.findIndex(v=>v>gate);
+    if(first<0)return -1;
+    let end=first;
+    while(levels[end+1]>gate)end++;
+    if(end-first>=3||Math.max(...levels.slice(first,end+1))<peak*4)return first;
+    const next=levels.findIndex((v,i)=>i>end&&v>gate);
+    return next>end+7?next:first;
+  }
+  const confirmOnly=new WeakSet();
+  function features(data,sr,checkTail=false) {
+    const samples=resample(data,sr);
+    try{return analyze(samples,checkTail)}finally{samples.fill(0)}
+  }
+  function analyze(samples,checkTail){
     const levels=[];
     for(let i=0; i+win<=samples.length; i+=hop) levels.push(rms(samples,i,i+win));
     if(levels.length<7) throw err('silent');
-    const peak=Math.max(...levels);
-    const sorted=levels.slice().sort((a,b)=>a-b);
-    const floor=sorted[Math.floor(levels.length*.12)];
-    const gate=Math.max(.002,peak*.053,floor*2.6);
-    const first=levels.findIndex(v=>v>gate);
+    const {peak,floor,gate}=envelope(levels);
+    // After verifying at least 90 ms of clear signal, also retain the
+    // softer beginnings and endings in a quiet room.
+    const edge=Math.max(peak*.053,floor*2.6);
+    const first=onset(levels,edge,peak);
     let last=levels.length-1;
-    while(last>=0 && levels[last]<=gate) last--;
-    if(first<0 || levels.filter(v=>v>gate).length<6) throw err('silent');
+    while(last>=0 && levels[last]<=edge) last--;
+    if(first<0 || levels.slice(first,last+1).filter(v=>v>gate).length<6) throw err('silent');
+    // Never act on or teach a phrase cut off while someone was speaking.
+    if(checkTail&&last>=levels.length-2)throw err('long');
     // A child may leave several gaps while planning the next word. Keep
     // short inputs exactly as before. For longer spans, shorten only very
     // quiet gaps, keeping two frames at each edge. Never truncate the tail
@@ -80,7 +113,7 @@
     if(indices.length>205)throw err('long');
     const frames=[], re=new Float32Array(fftSize), im=new Float32Array(fftSize);
     const mel=new Float32Array(bands);
-    for(const f of indices) {
+    function bandsAt(f,target){
       re.fill(0); im.fill(0);
       for(let i=0; i<win; i++) {
         const t=f*hop+i;
@@ -92,8 +125,31 @@
         let e=0;
         for(let j=l; j<m; j++) e+=re[j]*(j-l)/(m-l);
         for(let j=m; j<r; j++) e+=re[j]*(r-j)/(r-m);
-        mel[b]=Math.log(e/(r-l)+.002*peak**2);
+        target[b]=e/(r-l);
       }
+    }
+    // Measure the spectrum of steady room noise during this turn only.
+    // Sample quiet windows across the clip, never a required calibration
+    // pause. Do not alter clean recordings or infer a room from a short gap.
+    const power=new Float64Array(bands),noise=new Float64Array(bands);
+    if(floor>.004*peak){
+      const room=[];
+      for(let i=0;i<levels.length;i++)if(levels[i]<=floor*1.15)room.push(i);
+      if(room.length>=10){
+        const examples=[],count=Math.min(16,room.length);
+        for(let i=0;i<count;i++){
+          bandsAt(room[Math.floor(i*room.length/count)],power);
+          examples.push(power.slice());
+        }
+        for(let b=0;b<bands;b++){
+          const estimates=examples.map(x=>x[b]).sort((a,b)=>a-b);
+          noise[b]=estimates[Math.floor(estimates.length*.9)]*1.2;
+        }
+      }
+    }
+    for(const f of indices){
+      bandsAt(f,power);
+      for(let b=0;b<bands;b++)mel[b]=Math.log(Math.max(0,power[b]-noise[b])+.002*peak**2);
       const frame=[Math.max(-4,Math.log(levels[f]/peak))*2];
       for(let k=0; k<dct.length; k++) {
         let v=0;
@@ -104,11 +160,15 @@
     }
     // Mild smoothing and partial cepstral centering for mic/room variation.
     const mean=vec(width,j=>frames.reduce((s,f)=>s+f[j],0)/frames.length);
-    return frames.map((f,i)=>f.map((x,j)=>{
+    const result=frames.map((f,i)=>f.map((x,j)=>{
       const prev=frames[i-1]||f, next=frames[i+1]||f;
       const v=(prev[j]+2*x+next[j])/4-(j===0 ? 0 : mean[j]*.32);
       return clamp(Math.round(v*5),-127,127);
     }));
+    // For a weak signal relative to the room, or an input containing a
+    // loud click, only point to a picture. No extra data is persisted.
+    if(peak<floor*16||levels.some(v=>v>peak*4))confirmOnly.add(result);
+    return result;
   }
 
   function valid(t) {
@@ -124,7 +184,7 @@
   }
   // When the endpoint is unknown, return all possible end costs in one
   // pass. The usual band applies only when both lengths are known.
-  function warp(a,b,end) {
+  function warp(a,b,end,trace) {
     const n=a.length,m=end??b.length;
     let p=new Float32Array(m+1).fill(Infinity), c=new Float32Array(m+1);
     p[0]=0;
@@ -135,7 +195,9 @@
         let d=0;
         for(let k=0; k<width; k++) d+=(a[i-1][k]-b[j-1][k])**2;
         const cost=Math.sqrt(d/width)/5;
-        c[j]=Math.min(p[j-1]+2*cost,Math.min(c[j-1],p[j])+.24+cost);
+        const diagonal=p[j-1]+2*cost,repeat=Math.min(c[j-1],p[j])+.24+cost;
+        c[j]=Math.min(diagonal,repeat);
+        if(trace)trace[(i-1)*m+j-1]=diagonal<=repeat?3:c[j-1]<p[j]?2:1;
       }
       [p,c]=[c,p];
     }
@@ -354,6 +416,35 @@
     if(rank(t,others).some(r=>r.d<best.d*.93||r.nearest<best.nearest*.93))return [];
     return near.map(r=>r.key);
   }
+  // A word-wide average can bury an unfamiliar consonant or syllable
+  // inside a long familiar vowel. On the same ordered alignment as the
+  // word score, check each side for a short region with no close match.
+  // Looking both ways protects against added AND missing sounds. The
+  // extra check can only downgrade an action to a question.
+  function locallySupported(a,b){
+    const n=a.length,m=b.length,length=Math.abs(Math.log(n/m));
+    if(length>1)return false;
+    const trace=new Uint8Array(n*m);
+    if(warp(a,b,undefined,trace)[m]/(n+m)+.25*length>.56)return false;
+    const x=new Float32Array(n).fill(Infinity),y=new Float32Array(m).fill(Infinity);
+    let i=n-1,j=m-1;
+    while(i>=0&&j>=0){
+      let d=0;
+      for(let k=0;k<width;k++)d+=(a[i][k]-b[j][k])**2;
+      const square=d/(width*25);
+      x[i]=Math.min(x[i],square);y[j]=Math.min(y[j],square);
+      const step=trace[i*m+j];
+      if(!step)return false;
+      if(step&1)i--;
+      if(step&2)j--;
+    }
+    // Three overlapping 25 ms frames span about 55 ms. Compare their
+    // combined RMS so a sharp, brief contrast is still detectable.
+    for(const v of [x,y])for(let i=2;i<v.length;i++){
+      if(v[i]+v[i-1]+v[i-2]>3*.8**2)return false;
+    }
+    return true;
+  }
   function match(t,keys=words.keys()) {
     if(!valid(t)) return null;
     const visible=new Set(keys);
@@ -366,18 +457,17 @@
     // different screen can veto a guess, but can never run an action here.
     // Soundalikes can still make useful suggestions. Only the clearest
     // matches to a label with two confirmed examples can act on their own.
-    let strong=best.n>=2&&!needsHelp(best.key)&&best.d<=.85&&(best.d<=.76||best.next<=.90);
-    if(strong&&best.d>.68){
-      // A borderline word needs support from its shape after reducing
-      // pauses and steady room noise. This can only downgrade a guess.
-      const clean=shape(t);
-      strong=clean!==t&&(rank(clean,[best.key],true)[0]?.d??Infinity)<=.50;
-    }
+    // A close rhyme can resemble a new word. Start with a narrow band.
+    // Only three fresh, human-confirmed matches and support from another
+    // example can widen it. A correction or uncertainty closes it again.
+    const practiced=best.n>=4&&checks.get(best.key)?.endsWith('mmm')&&best.next<=.56;
+    let strong=!confirmOnly.has(t)&&best.n>=2&&!needsHelp(best.key)&&best.d<=(practiced?.50:.42);
     const others=[...words.keys()].filter(k=>!visible.has(k));
     for(const outside of rank(t,others)){
       if(outside.d<best.d*.93||outside.nearest<best.nearest*.93)return null;
       if(outside.d<=best.d*1.06+.025||outside.nearest<=best.nearest*1.06+.025)strong=false;
     }
+    if(strong)strong=words.get(best.key).some(r=>locallySupported(t,r));
     return {key:best.key,score:clamp(1-best.d/2.8,0,1),strong};
   }
 
@@ -503,7 +593,9 @@
     for(const key of keys){
       if(typeof key!=='string'||!key)return null;
       visible.add(key);
-      if(visible.size>40)return null;
+      // Membership is a filter, not the search space. The actual cost is
+      // bounded below by the reference frame budget, including hidden words.
+      if(visible.size>112)return null;
     }
     if(visible.size<2)return null;
     // Energy is log RMS relative to the loudest frame, in tenths. Only
@@ -664,7 +756,7 @@
             if(input) for(let i=0;i<input.length;i++){
               this.block[this.pos++]=input[i];
               if(this.pos===this.block.length){
-                this.port.postMessage(this.block);
+                this.port.postMessage(this.block);this.block.fill(0);
                 this.pos=0;
               }
             }
@@ -676,7 +768,7 @@
         await ctx.audioWorklet.addModule(url);
         if(isDone()) return;
         const node=new AudioWorkletNode(ctx,'mic-frames',{channelCount:1,channelCountMode:'explicit'});
-        node.port.onmessage=event=>receive(event.data);
+        node.port.onmessage=event=>{try{receive(event.data)}finally{event.data.fill(0)}};
         return node;
       } catch { /* Try the fallback below. */ }
       finally { if(url) URL.revokeObjectURL(url); }
@@ -686,13 +778,34 @@
     node.onaudioprocess=event=>receive(event.inputBuffer.getChannelData(0));
     return node;
   }
+  // Check the last quiet stretch in 20 ms units independently of the mic
+  // sample rate and the size of WebKit's audio batches. Re-evaluate the
+  // room level as more sound arrives, even when a fan was already running
+  // at the first block. We never assume that the first blocks are silence.
+  function ended(levels,phrase){
+    const grace=phrase?55:30;
+    if(levels.length<grace+5)return false;
+    const {gate}=envelope(levels);
+    let end=levels.length-1;
+    while(end>=0&&levels[end]<=gate)end--;
+    if(end<4||levels.length-1-end<grace)return false;
+    let active=0;
+    for(let i=end;i>=0;i--){
+      if(levels[i]>gate)active++;
+      if(i+10<=end&&levels[i+10]>gate)active--;
+      if(active>=5)return true;
+    }
+    return false;
+  }
   function hear({onReady,onLevel,phrase=false}={}) {
     cancel();
     return new Promise((resolve,reject)=>{
+      if(document.hidden)return reject(err('cancel'));
       const Context=window.AudioContext||window.webkitAudioContext;
       if(!Context || !navigator.mediaDevices?.getUserMedia) return reject(err('unavailable'));
       let ctx,stream,input,proc,mute,pcm,timer,done=false,ready=false;
-      let size=0,voice=0,quiet=0,peak=0,floor=.001;
+      let size=0,scanned=0;
+      const levels=[];
       const stop=source=>source?.getTracks().forEach(track=>{track.onended=null; track.stop();});
       function finish(reason) {
         if(done) return;
@@ -708,9 +821,9 @@
         try { ctx?.close()?.catch(()=>{}); } catch {}
         try {
           if(reason) reject(err(reason));
-          else resolve(features(pcm.subarray(0,size),ctx.sampleRate));
+          else resolve(features(pcm.subarray(0,size),ctx.sampleRate,true));
         } catch(e) { reject(e); }
-        finally { pcm?.fill(0); pcm=null; }
+        finally { pcm?.fill(0); pcm=null; levels.length=0; }
       }
       function visibility() { if(document.hidden) finish('cancel'); }
       function timeout(ms,reason) { clearTimeout(timer); timer=setTimeout(()=>finish(reason),ms); }
@@ -725,18 +838,14 @@
         const batch=data.subarray(0,pcm.length-size);
         pcm.set(batch,size);
         size+=batch.length;
-        const level=rms(batch), dt=batch.length/ctx.sampleRate;
+        const level=rms(batch);
         try { onLevel?.(clamp(Math.sqrt(level*8),0,1)); } catch {}
         if(done) return;
-        peak=Math.max(peak,level);
-        if(level>Math.max(.0038,floor*3,peak*.06)) {
-          voice+=dt; quiet=0;
-        } else {
-          floor=.9*floor+.1*Math.min(.01,level);
-          quiet+=dt;
-          if(voice<.085 && quiet>.15){voice=0;peak=0;}
+        const step=Math.round(ctx.sampleRate*.020);
+        while(scanned+step<=size){
+          levels.push(rms(pcm,scanned,scanned+step));scanned+=step;
         }
-        if(size>=pcm.length || (voice>=.085 && quiet>=(phrase ? .80 : .48)) || voice>=2.85) finish();
+        if(size>=pcm.length||ended(levels,phrase))finish();
       }
       active=finish;
       window.addEventListener('pagehide',cancel);
@@ -764,5 +873,5 @@
       begin().catch(e=>finish(['NotAllowedError','SecurityError','PermissionDeniedError'].includes(e.name) ? 'permission' : 'unavailable'));
     });
   }
-  window.Ear=Object.freeze({version:7,hear,cancel,learn,forget,match,matchPhrase,matchSequence,ideaKeys:()=>[...words.keys()].filter(k=>k.startsWith('idea.')),candidates,lesson,report,confusions,needsHelp,undoLesson,canUndo:()=>!!lastLesson,endLesson:()=>{lastLesson=null},count:key=>words.get(key)?.length||0});
+  window.Ear=Object.freeze({version:7,captureRevision:2,learnedKeys:()=>[...words.keys()],hear,cancel,learn,forget,match,matchPhrase,matchSequence,ideaKeys:()=>[...words.keys()].filter(k=>k.startsWith('idea.')),candidates,lesson,report,confusions,needsHelp,undoLesson,canUndo:()=>!!lastLesson,endLesson:()=>{lastLesson=null},count:key=>words.get(key)?.length||0});
 })();

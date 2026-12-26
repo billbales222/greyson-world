@@ -80,12 +80,56 @@
     const next=levels.findIndex((v,i)=>i>end&&v>gate);
     return next>end+7?next:first;
   }
-  const confirmOnly=new WeakSet();
+  const confirmOnly=new WeakSet(),separated=new WeakMap();
   function features(data,sr,checkTail=false) {
     const samples=resample(data,sr);
-    try{return analyze(samples,checkTail)}finally{samples.fill(0)}
+    try{return analyze(samples,checkTail,true)}finally{samples.fill(0)}
   }
-  function analyze(samples,checkTail){
+  // A second word may be much quieter than the first. Analyze each sound
+  // against its own peak before wiping the input. The side information lives
+  // only as long as this turn, never in the saved feature dictionary.
+  function splitSounds(samples,levels,peak,floor,checkTail){
+    const gate=Math.max(.00036,peak*.004,floor*1.75);
+    const spans=[];
+    let start=-1,end=-1;
+    for(let i=0;i<levels.length;i++){
+      if(levels[i]<=gate)continue;
+      // Twelve wholly quiet windows, about a fifth of a second. No attempt
+      // to cut joined speech or infer a boundary from a learned label.
+      if(start<0||i-end>12){
+        if(start>=0)spans.push([start,end]);
+        start=i;
+      }
+      end=i;
+    }
+    if(start<0||!spans.length)return;
+    spans.push([start,end]);
+    if(checkTail&&end>=levels.length-2)throw err('long');
+    if(spans.length>4)return {pieces:[]};
+    const pieces=[];
+    for(const [first,last] of spans){
+      const lo=Math.max(0,first-6),hi=Math.min(levels.length-1,last+6);
+      const localPeak=Math.max(...levels.slice(first,last+1));
+      const edge=Math.max(.00045,floor*2.6,localPeak*.053);
+      if(localPeak<Math.max(.0015,floor*16)||
+         levels.slice(first,last+1).filter(v=>v>edge).length<8)return {pieces:[]};
+      try{
+        const word=analyze(samples.subarray(lo*hop,hi*hop+win),false,false);
+        if(confirmOnly.has(word))return {pieces:[]};
+        pieces.push(word);
+      }catch(e){
+        if(!['silent','long'].includes(e.code))throw e;
+        return {pieces:[]};
+      }
+    }
+    return {pieces,start:spans[0][0],end};
+  }
+  function parts(t){
+    const clips=separated.get(t);
+    if(!clips||clips.length>3)return [];
+    return clips.map(word=>word.map(f=>f.slice()));
+  }
+  function analyze(samples,checkTail,split){
     const levels=[];
     for(let i=0; i+win<=samples.length; i+=hop) levels.push(rms(samples,i,i+win));
     if(levels.length<7) throw err('silent');
@@ -93,12 +137,20 @@
     // After verifying at least 90 ms of clear signal, also retain the
     // softer beginnings and endings in a quiet room.
     const edge=Math.max(peak*.053,floor*2.6);
-    const first=onset(levels,edge,peak);
+    let first=onset(levels,edge,peak);
     let last=levels.length-1;
     while(last>=0 && levels[last]<=edge) last--;
     if(first<0 || levels.slice(first,last+1).filter(v=>v>gate).length<6) throw err('silent');
     // Never act on or teach a phrase cut off while someone was speaking.
     if(checkTail&&last>=levels.length-2)throw err('long');
+    const noisy=peak<floor*16||levels.some(v=>v>peak*4);
+    const groups=split&&!noisy?splitSounds(samples,levels,peak,floor,checkTail):null;
+    if(groups?.pieces.length){
+      // The shared representation of the turn must still include a soft
+      // beginning or ending, even if the loudest word set a higher gate.
+      first=Math.min(first,groups.start);
+      last=Math.max(last,groups.end);
+    }
     // A child may leave several gaps while planning the next word. Keep
     // short inputs exactly as before. For longer spans, shorten only very
     // quiet gaps, keeping two frames at each edge. Never truncate the tail
@@ -167,13 +219,29 @@
     }));
     // For a weak signal relative to the room, or an input containing a
     // loud click, only point to a picture. No extra data is persisted.
-    if(peak<floor*16||levels.some(v=>v>peak*4))confirmOnly.add(result);
+    if(noisy||groups)confirmOnly.add(result);
+    if(groups)separated.set(result,groups.pieces);
     return result;
   }
 
   function valid(t) {
-    return Array.isArray(t) && t.length>=6 && t.length<=205 && t.every(f =>
-      Array.isArray(f) && f.length===width && f.every(x=>Number.isInteger(x)&&Math.abs(x)<=127));
+    if(!Array.isArray(t)||t.length<6||t.length>205)return false;
+    for(const f of t){
+      if(!Array.isArray(f)||f.length!==width)return false;
+      for(const x of f)if(!Number.isInteger(x)||Math.abs(x)>127)return false;
+    }
+    return true;
+  }
+  function canTeachWhole(t){
+    if(!valid(t)||separated.has(t)||confirmOnly.has(t))return false;
+    // Joined words can be a personal name for one picture. A detected
+    // break, flat signal, or silence must not masquerade as such a name.
+    let core=0,changed=false;
+    for(const f of t){
+      if(f[0]>-26&&f.some((v,k)=>k&&v!==0))core++;
+      if(f.some((v,k)=>v!==t[0][k]))changed=true;
+    }
+    return changed&&core>=4;
   }
   // Banded, symmetric dynamic time warping. The cost of a diagonal move
   // accounts for both frames so paths of different lengths are comparable.
@@ -319,22 +387,40 @@
     words.set(key,retain(words.get(key)||[],t));
     return persist();
   }
+  function applyLessons(rows){
+    const previous=rows.map(({key})=>({key,patterns:words.get(key),results:checks.get(key)}));
+    lastLesson={previous,misses};
+    // Evaluate the guesses before adding any of the new sound patterns.
+    for(const {key,t,outcome,guess} of rows)updateMisses(key,t,outcome,guess);
+    for(const {key,t,outcome} of rows){
+      if(['m','s','?'].includes(outcome))checks.set(key,((checks.get(key)||'')+outcome).slice(-6));
+      words.set(key,retain(words.get(key)||[],t));
+    }
+    return persist();
+  }
   function lesson(key,t,outcome,guess){
     if(typeof key!=='string'||!key||!valid(t))return false;
-    const previous={key,patterns:words.get(key),results:checks.get(key),misses};
-    updateMisses(key,t,outcome,guess);
-    if(['m','s','?'].includes(outcome))checks.set(key,((previous.results||'')+outcome).slice(-6));
-    const ok=learn(key,t);
-    lastLesson=previous;
-    return ok;
+    return applyLessons([{key,t,outcome,guess}]);
+  }
+  function lessonGroup(rows){
+    if(!Array.isArray(rows)||!rows.length||rows.length>3)return false;
+    const keys=new Set(),clips=new Set();
+    for(const row of rows){
+      if(!row||!pictureIds.has(row.key)||!valid(row.t)||keys.has(row.key)||clips.has(row.t)||
+          (row.outcome!=null&&!['m','s','?'].includes(row.outcome))||
+          (row.guess!=null&&!pictureIds.has(row.guess)))return false;
+      keys.add(row.key);clips.add(row.t);
+    }
+    return applyLessons(rows);
   }
   function undoLesson(){
     if(!lastLesson)return false;
-    const {key,patterns,results}=lastLesson;
+    for(const {key,patterns,results} of lastLesson.previous){
+      if(patterns)words.set(key,patterns);else words.delete(key);
+      if(results)checks.set(key,results);else checks.delete(key);
+    }
     misses=lastLesson.misses;
     lastLesson=null;
-    if(patterns)words.set(key,patterns);else words.delete(key);
-    if(results)checks.set(key,results);else checks.delete(key);
     return persist();
   }
   function report(key){
@@ -393,15 +479,58 @@
     return {key:best.key,score:clamp(1-best.d/2.8,0,1),strong:false};
   }
   function rank(t,keys,shaped=false) {
+    return rankIn(words,t,keys,shaped);
+  }
+  function rankIn(bank,t,keys,shaped=false) {
     const results=[];
     for(const key of new Set(keys)) {
-      const refs=words.get(key);
+      const refs=bank.get(key);
       if(!refs?.length) continue;
       const ds=refs.map(r=>distance(t,shaped?shape(r,true):r)).sort((a,b)=>a-b);
       const d=ds[0]+(ds.length>1 ? .22*Math.min(.65,ds[1]-ds[0]) : 0);
       if(Number.isFinite(d)) results.push({key,d,nearest:ds[0],next:ds[1],n:refs.length});
     }
     return results.sort((a,b)=>a.d-b.d);
+  }
+
+  // A grown-up demonstrating phrases has a separate, short-lived memory.
+  // Its only output is a proposed picture. No progress counters, outcomes,
+  // microphone, automatic actions or storage methods are available here.
+  const guestLabels=new Set(('car truck coaster mine boat air red blue purplePaint fast slow sun moon sunset '+
+    'island snow everest meadow canyon button star gem tunnel jump party speed shield swapSky glider racer '+
+    'ridge coast isles bayou ditch oval mud crush stunt flip bounce splash dragon bunny yeti boost stars '+
+    'loop hammer roll drop glide').split(' '));
+  function guest(){
+    const bank=new Map();
+    function wipe(t){for(const f of t)f.fill(0)}
+    function learn(key,t){
+      if(!guestLabels.has(key)||!canTeachWhole(t))return false;
+      const refs=bank.get(key)||[];
+      refs.push(t.map(f=>f.slice()));
+      if(refs.length>2)wipe(refs.shift());
+      bank.set(key,refs);
+      return true;
+    }
+    function match(t,keys){
+      if(!bank.size||!canTeachWhole(t)||!keys||typeof keys==='string'||typeof keys[Symbol.iterator]!=='function')return null;
+      const visible=new Set();
+      let count=0;
+      for(const key of keys){
+        if(++count>64||!guestLabels.has(key))return null;
+        visible.add(key);
+      }
+      if(!visible.size)return null;
+      // Hidden alternatives can veto a near tie but can never appear.
+      const [best,...rest]=rankIn(bank,t,bank.keys());
+      if(!best||!visible.has(best.key)||best.d>(best.n===1?.62:.76))return null;
+      if(rest.some(r=>r.nearest<=best.d*1.17+.065))return null;
+      return {key:best.key};
+    }
+    function clear(){
+      for(const refs of bank.values())for(const t of refs)wipe(t);
+      bank.clear();
+    }
+    return Object.freeze({learn,match,clear});
   }
   // UI hints only. Never turn a close call into an automatic action.
   // Do not show a pair if three choices tie or a hidden word fits better.
@@ -450,7 +579,11 @@
     if(!valid(t)) return null;
     const visible=new Set(keys);
     const [best,...othersVisible]=rank(t,visible);
-    if(!best || best.d>(best.n===1 ? .96 : 1.025)) return suggest(t,visible);
+    const clips=separated.get(t);
+    // A shape-only rescue can trim a quiet word away. Prefer a complete
+    // taught phrase, or let the sequence matcher examine every part.
+    if(!best || best.d>(best.n===1 ? .96 : 1.025)) return clips?null:suggest(t,visible);
+    if(clips?.some(c=>words.get(best.key).some(r=>distance(c,r)<=best.d*1.17+.065)))return null;
     // Unequal numbers of examples can change the weighted score. Refuse
     // a raw tie even if one word has more examples than its competitor.
     if(othersVisible.some(v=>v.d<best.d*1.13+.04||v.nearest<=best.nearest*1.13+.04))return null;
@@ -462,7 +595,11 @@
     // Only three fresh, human-confirmed matches and support from another
     // example can widen it. A correction or uncertainty closes it again.
     const practiced=best.n>=4&&checks.get(best.key)?.endsWith('mmm')&&best.next<=.56;
-    let strong=!confirmOnly.has(t)&&best.n>=2&&!needsHelp(best.key)&&best.d<=(practiced?.50:.42);
+    // A newly taught word has few examples of its consonants. Until a
+    // fresh tap has verified Fox's prediction, keep more rhymes as hints.
+    const confirmed=checks.get(best.key)?.endsWith('m');
+    const threshold=practiced?.50:confirmed?.42:.32;
+    let strong=!confirmOnly.has(t)&&best.n>=2&&!needsHelp(best.key)&&best.d<=threshold;
     const others=[...words.keys()].filter(k=>!visible.has(k));
     for(const outside of rank(t,others)){
       if(outside.d<best.d*.93||outside.nearest<best.nearest*.93)return null;
@@ -540,6 +677,14 @@
     if(!visible.size)return null;
     let direct=match(t,visible);
     if(t.length<12||!pairs.length)return direct;
+    if(separated.has(t)){
+      const labels=new Set(pairs.flatMap(r=>r.parts));
+      const split=pausedSequence(t,labels,true);
+      if(!split||split.parts.length!==2)return direct;
+      const same=pairs.filter(r=>r.parts.every((k,i)=>k===split.parts[i]));
+      if(!same.length||same.some(r=>r.key!==same[0].key))return null;
+      return {key:same[0].key,score:split.score,strong:false,composed:true};
+    }
     const [best,...others]=rankPairs(t,pairs);
     if(!best||best.d>1.12)return direct;
     const directD=direct ? (1-direct.score)*2.8 : Infinity;
@@ -585,6 +730,30 @@
     return budget>=0&&distance(a,b)<=max;
   }
 
+  // Re-check each pause-delimited sound at its own level. An unrecognized
+  // or out-of-context word vetoes the whole suggestion. In particular a
+  // quiet middle word must never disappear into a louder two-word idea.
+  function pausedSequence(t,visible,withScore=false){
+    const clips=separated.get(t);
+    if(clips.length<2)return null;
+    const parts=[];
+    let worst=0,frames=0;
+    for(const list of words.values())for(const r of list)frames+=r.length;
+    if(frames*(t.length+clips.reduce((n,r)=>n+r.length,0))>6000000)return null;
+    for(const clip of clips){
+      const [best,...rest]=rank(clip,words.keys());
+      if(!best||!visible.has(best.key)||needsHelp(best.key)||parts.includes(best.key))return null;
+      if(best.d>.76||best.d>.57&&!(best.next<=.98))return null;
+      if(rest.some(r=>r.nearest<=best.d*1.17+.065))return null;
+      parts.push(best.key);
+      worst=Math.max(worst,best.d);
+    }
+    // A directly learned longer sound takes priority over reconstructed
+    // ones. Check even phrases and saved games hidden from this screen.
+    for(const list of words.values())if(list.some(r=>competes(t,r,worst*1.15+.085)))return null;
+    return {parts,strong:false,composed:true,...(withScore?{score:1-worst/2.8}:{})};
+  }
+
   // Match a short run of familiar sounds in the speaker’s order. This is
   // only evidence for a question. It can never teach, open a ride or edit it.
   // A path begins at 0, consumes every non-pause frame, and ends at N.
@@ -599,6 +768,7 @@
       if(visible.size>112)return null;
     }
     if(visible.size<2)return null;
+    if(separated.has(t))return pausedSequence(t,visible);
     // Energy is log RMS relative to the loudest frame, in tenths. Only
     // discard near-silence, not low-energy syllables between loud words.
     const keep=f=>f[0]>-30;
@@ -786,10 +956,21 @@
   function ended(levels,phrase){
     const grace=phrase?55:30;
     if(levels.length<grace+5)return false;
-    const {gate}=envelope(levels);
+    const {gate,peak,floor}=envelope(levels);
     let end=levels.length-1;
     while(end>=0&&levels[end]<=gate)end--;
     if(end<4||levels.length-1-end<grace)return false;
+    // A soft follow-up may fall below the turn's main gate. Keep the mic
+    // open for the same grace period after sustained quieter speech, never
+    // beyond the original five-second cap or past an explicit cancellation.
+    if(phrase){
+      const quietGate=Math.max(.00045,peak*.006,floor*2.6);
+      let recent=0;
+      for(let i=levels.length-grace;i<levels.length;i++){
+        recent=levels[i]>quietGate?recent+1:0;
+        if(recent>=3)return false;
+      }
+    }
     let active=0;
     for(let i=end;i>=0;i--){
       if(levels[i]>gate)active++;
@@ -874,5 +1055,5 @@
       begin().catch(e=>finish(['NotAllowedError','SecurityError','PermissionDeniedError'].includes(e.name) ? 'permission' : 'unavailable'));
     });
   }
-  window.Ear=Object.freeze({version:7,captureRevision:2,conversationRevision:1,learnedKeys:()=>[...words.keys()],hear,cancel,learn,forget,match,matchPhrase,matchSequence,ideaKeys:()=>[...words.keys()].filter(k=>k.startsWith('idea.')),candidates,lesson,report,confusions,needsHelp,undoLesson,canUndo:()=>!!lastLesson,endLesson:()=>{lastLesson=null},count:key=>words.get(key)?.length||0});
+  window.Ear=Object.freeze({version:7,captureRevision:2,conversationRevision:1,phraseRevision:1,parts,canTeachWhole,lessonGroup,guest,learnedKeys:()=>[...words.keys()],hear,cancel,learn,forget,match,matchPhrase,matchSequence,ideaKeys:()=>[...words.keys()].filter(k=>k.startsWith('idea.')),candidates,lesson,report,confusions,needsHelp,undoLesson,canUndo:()=>!!lastLesson,endLesson:()=>{lastLesson=null},count:key=>words.get(key)?.length||0});
 })();

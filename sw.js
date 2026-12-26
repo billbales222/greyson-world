@@ -2,13 +2,13 @@
 // All releases use the original launcher. Only activate after the complete
 // matching set is available. Never reload a ride in progress.
 const PREFIX='ride-workshop-shell-';
-const VERSION=PREFIX+'pages-d08020b8214b';
+const VERSION=PREFIX+'pages-328231675c4c';
 const base=self.registration.scope;
 // GitHub Pages serves the test launcher at its filename.
 const assets=new Set([
   './','try.html','rehearsal.js','manifest.webmanifest','apple-touch-icon.png','Nunito_700Bold.ttf',
   'style.css','invent.css','logo.svg','meadow.webp','summit.webp',
-  'speedboat.webp','truck.webp','boat.mp3','coaster.mp3','mine.mp3','car.mp3','tile0.webp','tile1.webp','tile2.webp','ear.js','fox.js','props.js',
+  'speedboat.webp','truck.webp','skyride.webp','boat.mp3','coaster.mp3','mine.mp3','car.mp3','tile0.webp','tile1.webp','tile2.webp','ear.js','fox.js','props.js',
   'scenery.js','everest.js','alpine.js','wind.js','tunnel.js',
   'inventart.js','phrases.js','world.js','front.js','game.js','offline.js'
 ].map(path=>new URL(path,base).href));
@@ -31,10 +31,10 @@ async function install(){
       if(url===base+'phrases.js'&&!(await file.text()).includes('jumpSizes'))throw Error('Older recipes');
       if(url===base+'world.js'&&!(await file.text()).includes('window.TruckRide'))throw Error('Older ride');
       if(url===base+'try.html'&&!(await file.text()).includes('rehearsal.js'))throw Error('Older test page');
-      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 12.'))throw Error('Older test script');
+      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 13.'))throw Error('Older test script');
       if(url===base+'ear.js'&&!(await file.text()).includes('captureRevision:2'))throw Error('Older listener');
-      if(url===base+'game.js'&&!(await file.text()).includes('Ride Park voice pack 12.'))throw Error('Older game script');
-      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 12.'))throw Error('Older game styles');
+      if(url===base+'game.js'&&!(await file.text()).includes('Ride Park voice pack 13.'))throw Error('Older game script');
+      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 13.'))throw Error('Older game styles');
     }
   }catch(err){
     await caches.delete(VERSION);

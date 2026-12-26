@@ -232,7 +232,8 @@
     'island snow meadow canyon everest ask_idea ask_what ask_how ask_why adventures yeti bunny dragon invent shelf pickup tunnel monsters '+
     'button start middle end none party shield swapSky speed bigJump moreMeanies fasterCar fastRide yes no more turbo hills weather scenery '+
     'paint tricks fun story joke surprise chest cave boots socks skates magicKey moonRide noMeanies littleJump bye colors location mountains '+
-    'cur_float cur_wave cur_gator cur_croc cur_bayou cur_boatwake cur_moon cur_snow cur_next cur_make cur_dragon cur_dino cur_sea cur_fast cur_gravity cur_fly cur_car cur_coaster cur_mine cur_star cur_mountain cur_flakes cur_night cur_moonlight cur_blue').split(' '));
+    'air glider racer loop roll glide drop hammer ridge coast isles purplePaint fxSuggest fxRecap fxWhy fxAgain fxSnow fxSky fxFly fxStory fxJoke '+
+    'cur_lift cur_falling cur_wind cur_clouds cur_islands cur_sunset cur_muddy cur_tire cur_rainbow cur_float cur_wave cur_gator cur_croc cur_bayou cur_boatwake cur_moon cur_snow cur_next cur_make cur_dragon cur_dino cur_sea cur_fast cur_gravity cur_fly cur_car cur_coaster cur_mine cur_star cur_mountain cur_flakes cur_night cur_moonlight cur_blue').split(' '));
   const pairOK=(a,b)=>a!==b&&pictureIds.has(a)&&pictureIds.has(b);
   // Each entry is [wrong guess, intended picture, age in lessons, clean
   // confirmations]. These counters describe Fox's mistakes, not the child.
@@ -873,5 +874,5 @@
       begin().catch(e=>finish(['NotAllowedError','SecurityError','PermissionDeniedError'].includes(e.name) ? 'permission' : 'unavailable'));
     });
   }
-  window.Ear=Object.freeze({version:7,captureRevision:2,learnedKeys:()=>[...words.keys()],hear,cancel,learn,forget,match,matchPhrase,matchSequence,ideaKeys:()=>[...words.keys()].filter(k=>k.startsWith('idea.')),candidates,lesson,report,confusions,needsHelp,undoLesson,canUndo:()=>!!lastLesson,endLesson:()=>{lastLesson=null},count:key=>words.get(key)?.length||0});
+  window.Ear=Object.freeze({version:7,captureRevision:2,conversationRevision:1,learnedKeys:()=>[...words.keys()],hear,cancel,learn,forget,match,matchPhrase,matchSequence,ideaKeys:()=>[...words.keys()].filter(k=>k.startsWith('idea.')),candidates,lesson,report,confusions,needsHelp,undoLesson,canUndo:()=>!!lastLesson,endLesson:()=>{lastLesson=null},count:key=>words.get(key)?.length||0});
 })();

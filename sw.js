@@ -2,7 +2,7 @@
 // All releases use the original launcher. Only activate after the complete
 // matching set is available. Never reload a ride in progress.
 const PREFIX='ride-workshop-shell-';
-const VERSION=PREFIX+'pages-16-classics';
+const VERSION=PREFIX+'pages-17-classics';
 const base=self.registration.scope;
 // GitHub Pages preserves HTML file extensions.
 const assets=new Set([
@@ -32,11 +32,14 @@ async function install(){
       if(url===base+'coaster.html'&&!(await file.text()).includes('<title>Little Coaster · My Games</title>'))throw Error('Missing builder');
       if(url===base+'phrases.js'&&!(await file.text()).includes('jumpSizes'))throw Error('Older recipes');
       if(url===base+'world.js'&&!(await file.text()).includes('window.TruckRide'))throw Error('Older ride');
-      if(url===base+'try.html'&&!(await file.text()).includes('rehearsal.js'))throw Error('Older test page');
-      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 16.'))throw Error('Older test script');
+      if(url===base+'try.html'){
+        const trial=await file.text();
+        if(!trial.includes('rehearsal.js?v=17')||!trial.includes('invent.css?v=17'))throw Error('Older test page');
+      }
+      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 17.'))throw Error('Older test script');
       if(url===base+'ear.js'&&!(await file.text()).includes('captureRevision:2,conversationRevision:1,phraseRevision:1'))throw Error('Older listener');
-      if(url===base+'game.js'&&!(await file.text()).includes('Ride Park voice pack 16.'))throw Error('Older game script');
-      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 16.'))throw Error('Older game styles');
+      if(url===base+'game.js'&&!(await file.text()).includes('Ride Park voice pack 17.'))throw Error('Older game script');
+      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 17.'))throw Error('Older game styles');
     }
   }catch(err){
     await caches.delete(VERSION);
@@ -54,8 +57,12 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
   const req=event.request;
   if(req.method!=='GET'||req.headers.has('authorization')||req.headers.has('range'))return;
-  const key=req.url===base+'index.html'?base:req.url;
-  // Exact URLs exclude other origins, query strings, account paths and APIs.
+  let key=req.url===base+'index.html'?base:req.url;
+  // A previous worker passes these versioned assets through to the server.
+  // This release already has the same, verified pair in its offline copy.
+  if(key===base+'rehearsal.js?v=17')key=base+'rehearsal.js';
+  if(key===base+'invent.css?v=17')key=base+'invent.css';
+  // Exclude all other origins, query strings, account paths and APIs.
   if(!assets.has(key))return;
   event.respondWith((async()=>{
     const cached=await caches.match(key,{cacheName:VERSION,ignoreVary:true}).catch(()=>null);

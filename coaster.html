@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#50dcfc">
+<meta name="description" content="A little roller coaster construction toy. Drag, click, connect, and ride. No accounts or internet needed.">
+<title>Little Coaster · My Games</title>
+<style>:root{--paper:#f9f7ee;--ink:#253f3d;--muted:#6f8176;--green:#367b60;--green-dark:#245c48;--line:#e5e8db;--peach:#f7ddbe;--serif:Georgia,serif}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{background:var(--paper);color:var(--ink);font-family:"Avenir Next","Trebuchet MS",Arial,sans-serif;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}button{font:inherit;border:0;color:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}button:focus-visible,canvas:focus-visible{outline:3px solid #d6854c;outline-offset:4px}button:disabled{cursor:default}button svg,[data-icon] svg{width:21px;height:21px;display:block;flex-shrink:0}button{transition:background .15s,transform .15s,box-shadow .15s}button:not(:disabled):active{transform:translateY(2px)}[hidden]{display:none!important}
+#header{height:84px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 34px;border-bottom:1px solid #e3e8da;background:var(--paper);z-index:4}.brand{display:flex;align-items:center;gap:12px}.brand-icon{width:46px;height:46px;color:var(--green);display:block}.brand h1{font-size:27px;letter-spacing:-1.4px;line-height:1;margin:0;font-weight:800}.brand-dot{color:#d88a55}.brand p{font-size:11px;letter-spacing:.35px;margin:7px 0 0;color:var(--muted)}.header-actions{display:flex;align-items:center;gap:14px}.soft-button{display:flex;align-items:center;gap:9px;background:#ebeedf;border:1px solid #e2e6d8;padding:11px 17px;border-radius:30px;font-size:13px;font-weight:700}.soft-button:hover{background:#e1e7d4}.icon-button{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;background:transparent;font-size:24px;line-height:1}.icon-button:hover{background:#e5e9dc}.help-button{border:1.5px solid #cdd7c7;width:29px;height:29px;font-weight:700;font-size:17px;border-radius:50%}
+#stage{position:relative;flex:1;min-height:130px;overflow:hidden;background:#7fdfff}#world{display:block;width:100%;height:100%;touch-action:none;outline:none;cursor:grab}#world:active{cursor:grabbing}.build-info{position:absolute;top:28px;left:34px;pointer-events:none;max-width:min(500px,68%)}.eyebrow{font-size:10px;letter-spacing:1.9px;font-weight:800;display:flex;align-items:center;gap:7px}.tiny-dot{display:inline-block;width:6px;height:6px;background:var(--green);border-radius:50%}.build-info h2{font-size:24px;letter-spacing:-.7px;margin:10px 0 7px;font-weight:700}.build-info p{font-size:13px;color:#587363;margin:0}.piece-count{display:inline-block;margin-top:12px;font-size:11px;padding:6px 10px;border:1px solid #bcd2b4;border-radius:7px;background:#cde0c3aa;color:#476550}.view-controls{position:absolute;right:27px;top:25px;display:flex;align-items:center;gap:2px;padding:5px;background:#faf9efeb;border:1px solid #e1e8d8;border-radius:16px;box-shadow:0 4px 12px #526d5510}.view-controls .icon-button{height:34px;width:34px;font-size:22px}.separator{height:17px;width:1px;background:#dbe2d2;margin:0 4px}
+#endLabel{position:absolute;pointer-events:none;display:flex;align-items:center;flex-direction:column;transform:translate(-50%,-100%);z-index:2;filter:drop-shadow(0 3px 5px #244c3520)}#endLabel span{font-size:10px;letter-spacing:1.2px;font-weight:800;background:var(--paper);color:var(--green-dark);padding:8px 12px;border-radius:8px;white-space:nowrap}#endLabel svg{width:20px;height:12px;fill:none;stroke:var(--paper);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.build-actions{position:absolute;right:29px;bottom:24px;display:flex;gap:13px;align-items:center}.finish-button,.ride-button{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:17px;font-weight:800;height:58px;box-shadow:0 4px 0 #3153381b}.finish-button{padding:0 23px;background:#fcf8e9;color:#45654f;border:1.5px solid #bacbb2;font-size:15px}.finish-button:hover{background:#fffdf5}.ride-button{min-width:143px;padding:0 28px;color:#fff7df;background:var(--green);font-size:22px;box-shadow:0 5px 0 var(--green-dark)}.ride-button:hover{background:#2c7256}.ride-button:disabled{background:#d2ddc7;color:#789574;box-shadow:0 4px 0 #adbea2;border:1px solid #b6c6ae}.finish-button:disabled{opacity:.7}.ride-button svg{width:23px;height:23px}.ride-button.ready{animation:ready-pop .45s ease-out}.busy [data-icon]{animation:spin 2s linear infinite}
+#toast{position:absolute;bottom:96px;left:50%;transform:translateX(-50%) translateY(8px);opacity:0;pointer-events:none;background:#fffdf2ee;box-shadow:0 4px 25px #42614e15;border:1px solid #dae1c9;border-radius:15px;max-width:min(600px,88%);padding:13px 19px;line-height:1.45;text-align:center;font-size:14px;font-weight:600;z-index:9;transition:opacity .2s,transform .2s}#toast.visible{opacity:1;transform:translateX(-50%) translateY(0)}
+#toybox{flex-shrink:0;background:var(--paper);padding:17px 32px 10px;border-top:1px solid #d9e0cf;z-index:5}.toybox-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.toybox-heading>div:first-child{display:flex;align-items:center;gap:18px}.toybox-tip{font-size:12px;color:var(--muted)}.edit-actions{display:flex;gap:14px}.text-button{background:transparent;display:flex;align-items:center;gap:7px;font-size:12px;padding:5px 7px;color:#587260}.text-button:hover{color:#233f32}.text-button:disabled{opacity:.4}.text-button svg{width:16px;height:16px}.piece-tray{display:flex;gap:10px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#c6d3bb transparent;padding:0 1px 5px}.piece-card{flex:1;min-width:103px;height:100px;border:1.5px solid #e2e5d7;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card-bg,#f0f1e5);gap:7px;position:relative;touch-action:none}.piece-card:hover{border-color:#99b696;box-shadow:0 3px 0 #52775016;transform:translateY(-2px)}.piece-card:active{transform:translateY(1px)}.piece-card.selected{border-color:var(--green);box-shadow:0 0 0 2px #55876825}.piece-card svg{width:71px;height:47px}.piece-card span.label{font-size:12px;font-weight:700;white-space:nowrap}.piece-card .card-number{position:absolute;right:9px;top:6px;font-size:9px;opacity:.38;font-weight:700}.piece-card:disabled{opacity:.55}.footer-note{display:flex;justify-content:space-between;font-size:9px;color:#82907e;letter-spacing:.3px;padding:7px 2px 0}.little-star{color:#cf9860;font-size:12px;margin-left:4px}#dragChip{position:fixed;pointer-events:none;background:var(--paper);border:2px solid #93b194;border-radius:12px;padding:8px 14px;z-index:15;box-shadow:0 10px 25px #294c3425;font-size:12px;font-weight:700;transform:translate(15px,-20px)}
+.ride-badge{position:absolute;left:50%;top:24px;transform:translateX(-50%);padding:12px 19px;border-radius:30px;background:#fffbeaee;display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:1.5px;font-weight:800;white-space:nowrap}.ride-badge #rideProgress{border-left:1px solid #d2ddc6;padding-left:12px;letter-spacing:0;font-size:12px}.ride-controls{position:absolute;left:27px;right:27px;bottom:25px;display:flex;align-items:center;justify-content:space-between;gap:12px}.back-button{display:flex;align-items:center;gap:9px;background:var(--paper);border:1px solid #d0dac3;border-radius:14px;font-weight:700;font-size:14px;padding:15px 20px;box-shadow:0 3px 0 #56734922}.ride-settings{display:flex;align-items:center;gap:12px;padding:5px;background:var(--paper);border:1px solid #d0dac3;border-radius:15px}.speed-switch{display:flex;gap:4px}.speed-switch button{background:transparent;padding:11px 17px;border-radius:10px;font-size:12px;font-weight:700}.speed-switch .selected{background:var(--green);color:#faffed}body.riding #toybox,body.riding #buildInfo,body.riding #viewControls,body.riding #buildActions,body.riding #endLabel,body.riding #exampleBtn{display:none}body.riding #header{height:68px}body.riding .brand p{display:none}body.riding #world{cursor:default}
+.modal-backdrop{position:fixed;inset:0;z-index:30;background:#25443a55;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(5px)}.modal-card{width:500px;max-width:100%;max-height:90vh;overflow:auto;background:var(--paper);border-radius:25px;padding:36px;position:relative;box-shadow:0 25px 90px #18382930}.modal-close{position:absolute;top:12px;right:12px;width:32px;height:32px;font-size:25px}.modal-card h2{font-size:29px;letter-spacing:-.9px;margin:9px 0 15px;line-height:1.1}.modal-card p{font-size:14px;line-height:1.65;color:#637566}.modal-card .eyebrow{color:var(--green)}.howto{display:flex;align-items:flex-start;gap:12px;margin:16px 0}.step-number{border-radius:50%;background:#e5eadb;flex-shrink:0;width:28px;height:28px;display:flex;justify-content:center;align-items:center;font-size:12px;font-weight:800;color:var(--green)}.howto p{margin:0;font-size:13px}.grownup-box{margin-top:23px;padding-top:20px;border-top:1px solid #dde4d4}.grownup-box p{font-size:11px;line-height:1.6}.modal-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.modal-actions button{flex:1;white-space:nowrap}.save-button{background:#e8ecdD;padding:12px 16px;border-radius:12px;font-size:13px;font-weight:700}.primary-button{background:var(--green);color:#fffbe9;padding:15px 23px;border-radius:13px;font-size:14px;font-weight:800}.example-choice{display:flex;gap:15px;align-items:center;text-align:left;background:#ecefe0;padding:16px;border-radius:15px;width:100%;margin:10px 0}.example-choice:hover{background:#e1e8d5}.example-choice .example-icon{font-size:29px;width:45px;text-align:center}.example-choice strong{display:block;font-size:15px;margin-bottom:5px}.example-choice small{font-size:12px;color:#74826f}.complete-star{font-size:58px;color:#dc9d54;line-height:1}.complete-dialog{text-align:center}.complete-dialog .eyebrow{justify-content:center}.error-message{position:absolute;inset:10%;background:var(--paper);border:1px solid #d5dfca;border-radius:20px;padding:25px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;z-index:20}.error-message p{line-height:1.7;max-width:540px}#loading{position:absolute;inset:0;background:#deecda;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:25}.loading-mark{font-size:35px;font-weight:800;letter-spacing:-1.5px}.loading-mark span{color:#da995e}#loading p{font-size:13px;color:var(--muted)}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes ready-pop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+@media(min-width:1700px){#header{padding-left:44px;padding-right:44px}.build-info{left:44px;top:36px}.build-info h2{font-size:29px}#toybox{padding:19px 44px 12px}.piece-card{height:112px}.piece-card svg{width:79px;height:51px}.piece-card span.label{font-size:13px}.build-actions{bottom:31px;right:40px}.ride-button,.finish-button{height:65px}}
+@media(max-height:700px){#header{height:65px}.brand h1{font-size:24px}.brand p{font-size:10px;margin-top:5px}.build-info{top:17px}.build-info h2{font-size:21px;margin:8px 0 6px}.piece-count{margin-top:8px}.view-controls{top:16px}.piece-card{height:83px}.piece-card svg{height:36px}#toybox{padding-top:10px;padding-bottom:5px}.toybox-heading{margin-bottom:7px}.build-actions{bottom:16px}.finish-button,.ride-button{height:51px}.footer-note{padding-top:3px}.build-info p{font-size:12px}}
+@media(max-width:800px){#header{padding:0 19px}.brand-icon{width:35px;height:35px}.brand{gap:8px}.brand h1{font-size:23px}.header-actions{gap:7px}.soft-button{padding:10px 12px;font-size:11px}.build-info{left:21px}.build-info h2{font-size:22px}.view-controls{right:16px}.build-actions{right:18px}#toybox{padding-left:19px;padding-right:19px}.toybox-tip{display:none}.piece-card{min-width:101px;flex:0 0 101px}.piece-tray{gap:8px}.footer-note span:first-child{display:none}.footer-note{justify-content:flex-end}.ride-controls{left:16px;right:16px}.speed-switch button{padding:11px 13px}}
+@media(max-width:520px){#header{height:72px;padding:0 15px}.brand h1{font-size:22px}.brand p{font-size:9px;letter-spacing:0}.brand-icon{width:32px;height:35px}.header-actions{gap:4px}.soft-button{width:36px;height:36px;justify-content:center;padding:0;border-radius:11px}.soft-button>span:last-child{display:none}.header-actions>.icon-button{width:32px;height:32px}.header-actions>.help-button{width:24px;height:24px;font-size:14px;margin-left:3px}.build-info{top:18px;left:18px;max-width:85%}.build-info .eyebrow{font-size:8px;letter-spacing:1.3px}.build-info h2{font-size:21px}.build-info p{font-size:11px;max-width:280px;line-height:1.4}.piece-count{font-size:10px;margin-top:9px;padding:5px 8px}.view-controls{top:145px;right:12px;flex-direction:column;padding:4px;border-radius:12px;gap:0}.view-controls .icon-button{width:29px;height:29px}.view-controls .separator{width:17px;height:1px;margin:3px}.view-controls svg{width:17px}.build-actions{left:17px;right:17px;bottom:18px;gap:10px}.finish-button{flex:1;padding:0 12px;font-size:13px}.ride-button{min-width:109px;font-size:21px;padding:0 16px}.finish-button,.ride-button{height:54px;border-radius:14px}.finish-button svg{width:19px}#toybox{padding:12px 15px 9px}.toybox-heading{margin-bottom:9px}.toybox-heading .eyebrow{font-size:9px;letter-spacing:1.5px}.edit-actions{gap:5px}.text-button{font-size:11px;gap:4px}.piece-card{height:88px;min-width:97px;flex-basis:97px}.piece-card svg{height:41px}.piece-card span.label{font-size:11px}.footer-note{font-size:8px}.ride-controls{flex-direction:column-reverse;align-items:stretch;gap:10px;bottom:17px}.ride-settings{align-self:center}.back-button{align-self:center;padding:13px 19px}.ride-badge{top:16px;font-size:8px;letter-spacing:1px;padding:10px 14px}.modal-card{padding:31px 24px}.modal-card h2{font-size:27px}#endLabel span{padding:7px 10px;font-size:9px}#toast{bottom:91px;font-size:12px}.complete-star{font-size:48px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@font-face{font-family:Round;src:url(Nunito_700Bold.ttf) format('truetype');font-weight:700;font-display:swap}
+:root{--ink:#123e70;--green:#1677b9;--green-dark:#0a548f;--paper:#fff;--muted:#345a84}
+body{height:100dvh;font:700 17px/1.2 Round,"Arial Rounded MT Bold",sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#header,body.riding #header{height:auto;min-height:74px;padding:calc(8px + env(safe-area-inset-top)) 2.3vw 10px;background:linear-gradient(#55dcff,#92ecff);border-bottom:3px solid #fff;box-shadow:0 3px 0 #074f8620}
+.brand h1{font-size:clamp(22px,3vw,34px);letter-spacing:-.7px;white-space:nowrap}
+#goHome,#exampleBtn,.icon-button,.view-controls,.finish-button,.back-button,.ride-settings,.ride-badge,.piece-card,.build-info{background:#fff;border:none;box-shadow:0 4px 0 #0f568d32,0 6px 16px #0c45891a}
+#goHome,#exampleBtn,.icon-button{font-size:16px;color:var(--ink);height:48px;padding:0 15px;justify-content:center;white-space:nowrap;border-radius:30px}
+#exampleBtn{background:linear-gradient(#ffee68,#ffbf16);box-shadow:0 4px 0 #d78817;border:2px solid #fff9b0}
+#foxy{width:47px;height:44px;margin-left:-8px;pointer-events:none}
+.icon-button{width:46px;height:46px;padding:0;font-size:22px}
+.view-controls{padding:3px;top:16px;right:2vw;border-radius:28px}
+.view-controls .icon-button,.ride-settings .icon-button{width:45px;height:45px;background:#fff;box-shadow:none}
+button:hover:not(:disabled){filter:brightness(1.04)}
+#buildInfo{left:2vw;top:16px;padding:13px 18px;border-radius:20px;display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center}
+#buildInfo h2,#buildInfo p,.piece-count{grid-column:2;margin:0}
+#buildInfo h2{font-size:22px;line-height:1.08}
+#buildInfo p{color:#2e5e85;font-size:15px;margin-top:4px}
+#guide{grid-column:1;grid-row:1/4;pointer-events:auto;border-radius:18px;background:#ffdf53;padding:6px}
+#guide svg{width:68px;height:48px}
+.piece-count{background:none;border:0;padding:0;color:#4276a0;font-size:13px;margin-top:4px}
+#endLabel span{padding:7px 11px;font-size:12px;letter-spacing:.2px}
+#endLabel{filter:drop-shadow(0 3px 2px #07365330)}
+#toast{color:var(--ink);border:0;border-radius:20px;background:#fff;font-size:16px}
+.finish-button,.back-button,.ride-settings,.ride-badge,.ride-button{color:var(--ink);font-size:17px;border-radius:32px}
+.ride-button{color:white;background:linear-gradient(#26a6ef,#1365d8);box-shadow:0 5px 0 #144590;border:3px solid white;font-size:24px}
+.ride-button:disabled{color:#506f85;background:#dbeced;box-shadow:0 4px 0 #2460784d;border-color:#fff}
+.ride-badge{padding:4px 16px;gap:14px}
+#stars{display:flex;gap:8px;font-size:28px;color:#cdddeb}
+#stars .caught{color:#ffc72b;text-shadow:0 2px #ec8c15;animation:ready-pop .32s}
+.ride-badge #rideProgress{font-size:16px}
+.speed-switch button{border-radius:24px;font-size:16px}
+#toybox{background:#d3f5ff;border-top:3px solid #fff;padding:5px 2vw calc(8px + env(safe-area-inset-bottom))}
+.toybox-heading{margin:0 0 4px}.toybox-heading .eyebrow{letter-spacing:0;font-size:20px}
+.edit-actions{gap:8px}.text-button{min-height:45px;color:var(--ink);font-size:16px;padding:5px 10px}.text-button svg{width:21px;height:21px}
+.piece-tray{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;overflow:visible;padding:0 0 5px}
+.piece-card{height:clamp(78px,11vh,110px);width:100%;min-width:0;gap:3px;border:3px solid #fff;border-radius:19px;background:linear-gradient(white,var(--card-bg));box-shadow:0 4px 0 #7ab5db}
+.piece-card svg{width:90%;height:clamp(36px,6vh,55px)}
+.piece-card span.label{font-size:clamp(12px,1.52vw,17px)}.card-number{display:none}
+.piece-card.suggested,.finish-button.suggested{background:#ffe469;box-shadow:0 4px 0 #e89012,0 0 0 3px #ffc124;animation:glowing 1.1s ease-in-out infinite alternate}
+@keyframes glowing{to{transform:translateY(-5px);filter:brightness(1.04)}}
+#loading{background:#78e6ff}
+.modal-card{padding:28px 25px;color:var(--ink)}.modal-card p{color:#365879}.modal-close{top:10px;right:10px}.modal-card h2{padding-right:35px}
+.blueprint{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.blueprint button,.save-button,.primary-button{padding:12px;border-radius:18px;background:#dcf3ff;min-height:46px;color:var(--ink);font-size:16px}
+.blueprint button:first-child{flex:1;text-align:left}
+.blueprint span{display:flex;margin-top:4px}
+.blueprint span svg{width:20%;height:35px}
+.blueprint .quick{display:flex;align-items:center;gap:6px}
+.blueprint .quick,.primary-button{background:#ffda31}
+.complete-star{letter-spacing:5px;color:#ffb915}
+@media(max-width:900px){#header .brand,#header .header-actions{gap:7px}.piece-tray{gap:7px}.text-button{font-size:15px}#goHome,#exampleBtn{padding:0 11px}}
+@media(max-width:730px){
+ #goHome>span:last-child,#exampleBtn span,.piece-count,.toybox-heading .eyebrow,.separator{display:none}
+ #foxy{margin:0;width:42px;height:40px}#header #exampleBtn{width:48px;height:46px;padding:0;border-radius:30px}
+ #header,body.riding #header{min-height:58px}#header .brand,#header .header-actions{gap:5px}
+ #header .icon-button,#goHome{height:43px;width:43px}
+ #buildInfo{padding:10px 12px;max-width:calc(100% - 74px);top:10px}
+ #buildInfo h2{font-size:18px}#buildInfo p{font-size:13px}#guide svg{width:52px;height:38px}
+ #viewControls{top:10px;flex-direction:column;gap:0}#viewControls button{height:40px;width:40px}
+ .toybox-heading{justify-content:center;margin:0}
+ .piece-tray{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 6px}
+ .piece-card{height:68px;border-width:2px;border-radius:16px}
+ .piece-card svg{height:34px}
+ .finish-button,.ride-button,.back-button{height:47px;min-width:0;padding:0 14px;font-size:16px}
+ .build-actions{gap:9px}.speed-switch button{font-size:14px}
+ .modal-card{padding:18px 16px}.blueprint button{padding:9px;font-size:14px}
+}
+@media(max-height:570px){
+ #header,body.riding #header{min-height:0;padding:4px 1vw 7px}
+ #header .icon-button,#header #exampleBtn,#goHome{height:40px}
+ #foxy{height:36px;width:39px}#buildInfo p,.piece-count,.toybox-heading .eyebrow{display:none}
+ #buildInfo h2{font-size:16px}#buildInfo{padding:7px 10px;top:8px}
+ #guide svg{width:37px;height:25px}
+ .piece-tray{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}#toybox{padding:0 8px 4px}
+ .piece-card{height:53px;border-width:1px;padding:0;gap:0}.piece-card span.label{font-size:11px}
+ .piece-card svg{height:29px}.text-button{min-height:36px;font-size:14px}
+ #viewControls{flex-direction:row;top:6px}#viewControls button{width:36px;height:36px}
+ .finish-button,.ride-button{height:42px;font-size:16px;padding:0 12px;min-width:0}
+ .build-actions{left:auto;bottom:10px;right:14px}.ride-controls{bottom:10px;flex-direction:row}
+ .ride-badge{top:5px}.speed-switch button,.back-button{padding:9px}
+}
+@media(max-width:390px){.brand h1{font-size:18px}.toybox-heading .text-button{font-size:14px}}
+@media(max-width:520px) and (max-height:570px){.piece-card span.label{display:none}.brand h1{font-size:16px}}
+</style>
+</head>
+<body>
+<script src="fox.js"></script>
+<header id="header">
+ <div class="brand"><button type="button" id="goHome" class="soft-button" aria-label="Home" title="Home"><span data-icon="home"></span><span>Home</span></button><h1>Little Coaster</h1></div>
+ <div class="header-actions"><button id="exampleBtn" class="soft-button" aria-label="Build with Fox"><canvas id="foxy" width="104" height="96" aria-hidden="true"></canvas><span>Build with Fox</span></button><button id="soundBtn" class="icon-button" title="Turn sounds on" aria-label="Turn sounds on" aria-pressed="false"></button><button id="helpBtn" class="icon-button help-button" aria-label="Help and grown-up controls" title="Help and grown-up controls">?</button></div>
+</header>
+<main id="stage">
+ <canvas id="world" aria-label="Your 3D coaster park. Choose track pieces below to build a coaster." tabindex="0"></canvas>
+ <div id="buildInfo" class="build-info"><button id="guide" type="button" hidden></button><h2 id="statusTitle">Let’s make something fun.</h2><p id="statusText">Drag a piece to the glowing end. Or just tap one!</p><div id="pieceCount" class="piece-count">3 pieces connected</div></div>
+ <div id="viewControls" class="view-controls" aria-label="Camera controls"><button id="zoomIn" class="icon-button" aria-label="Zoom in" title="Zoom in">+</button><button id="zoomOut" class="icon-button" aria-label="Zoom out" title="Zoom out">−</button><span class="separator"></span><button id="turnView" class="icon-button" aria-label="Turn the view" title="Turn the view"><span data-icon="rotate"></span></button><button id="fitView" class="icon-button" aria-label="See the whole coaster" title="See the whole coaster"><span data-icon="fit"></span></button></div>
+ <div id="endLabel" aria-hidden="true"><span id="endLabelText">ADD HERE</span><svg viewBox="0 0 20 12"><path d="m4 3 6 6 6-6"/></svg></div>
+ <div id="toast" role="status" aria-live="polite"></div>
+ <div id="buildActions" class="build-actions"><button id="finishBtn" class="finish-button"><span data-icon="spark"></span><span id="finishText">Finish my track</span></button><button id="rideBtn" class="ride-button" disabled><span data-icon="play"></span><span>Ride!</span></button></div>
+ <div id="rideBadge" class="ride-badge" hidden><span id="stars" role="img" aria-label="0 of 3 stars"><b>★</b><b>★</b><b>★</b></span> <span id="rideProgress">0%</span></div>
+ <div id="rideControls" class="ride-controls" hidden><button id="backBtn" class="back-button"><span data-icon="back"></span>Back to building</button><div class="ride-settings"><button id="pauseBtn" class="icon-button" aria-label="Pause ride" title="Pause ride"><span data-icon="pause"></span></button><div class="speed-switch" role="group" aria-label="Ride speed"><button id="gentleBtn" class="selected" aria-pressed="true">Gentle</button><button id="zoomyBtn" aria-pressed="false">Zoomy</button></div></div></div>
+ <div id="loading"><div class="loading-mark">Little Coaster</div><p>Opening your little park…</p></div>
+</main>
+<footer id="toybox">
+ <div class="toybox-heading"><div><span class="eyebrow">Track pieces</span><span class="toybox-tip"></span></div><div class="edit-actions"><button id="undoBtn" class="text-button"><span data-icon="undo"></span>Undo</button><button id="clearBtn" class="text-button"><span data-icon="reset"></span>Start over</button></div></div>
+ <div class="piece-tray" id="pieceTray" aria-label="Track pieces"></div>
+ 
+</footer>
+<div id="dragChip" hidden></div>
+<div id="modal" class="modal-backdrop" hidden>
+ <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="icon-button modal-close" aria-label="Close">×</button><div id="modalContent"></div></section>
+</div>
+<input id="openTrack" type="file" accept=".json,application/json" hidden>
+<script>/* Little Coaster 0.1 — geometry and bounded, collision-aware loop completion.
+   Coordinates: x east, z south, y up. Connectors live on an invisible lattice.
+   No network, libraries, accounts, or real-world engineering claims. */
+(function (root) {
+'use strict';
+const U=8, H=5, BASE=1.3, MAX_LEVEL=3, BOUND=12, MAX_PIECES=100;
+const V={add:(a,b)=>a.map((x,i)=>x+b[i]),sub:(a,b)=>a.map((x,i)=>x-b[i]),mul:(a,s)=>a.map(x=>x*s),dot:(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len:a=>Math.hypot(...a),norm:a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n)},lerp:(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t)};
+const START={x:-2,z:-1,h:0,level:0};
+const TYPES={
+ station:{name:'Station',dx:1,dz:0,dh:0,dy:0},
+ straight:{name:'Straight',dx:1,dz:0,dh:0,dy:0},
+ left:{name:'Turn left',dx:1,dz:-1,dh:3,dy:0},
+ right:{name:'Turn right',dx:1,dz:1,dh:1,dy:0},
+ hill:{name:'Little hill',dx:2,dz:0,dh:0,dy:0},
+ up:{name:'Go up',dx:2,dz:0,dh:0,dy:1},
+ down:{name:'Go down',dx:2,dz:0,dh:0,dy:-1},
+ tunnel:{name:'Tunnel',dx:1,dz:0,dh:0,dy:0},
+ loop:{name:'Big loop',dx:2,dz:0,dh:0,dy:0}
+};
+const rotate=(p,h)=>{const cs=[1,0,-1,0][h],sn=[0,1,0,-1][h];return [p[0]*cs-p[2]*sn,p[1],p[0]*sn+p[2]*cs]};
+const key=s=>`${s.x},${s.z},${s.h},${s.level}`;
+const same=(a,b)=>key(a)===key(b);
+function end(s,type){const d=TYPES[type];if(!d)throw Error('Unknown track piece');const v=rotate([d.dx,0,d.dz],s.h);return{x:s.x+v[0],z:s.z+v[2],h:(s.h+d.dh)%4,level:s.level+d.dy}}
+function local(type,t){
+ if(type==='left'||type==='right'){const a=t*Math.PI/2,sg=type==='right'?1:-1;return[U*Math.sin(a),0,sg*U*(1-Math.cos(a))]}
+ if(type==='hill')return[2*U*t,2.8*Math.sin(Math.PI*t)**2,0];
+ if(type==='up'||type==='down')return[2*U*t,(type==='up'?1:-1)*H*(3*t*t-2*t*t*t),0];
+ if(type==='loop'){
+  if(t<.12)return[4*t/.12,0,0];
+  if(t<=.84){const u=(t-.12)/.72,a=2*Math.PI*u;return[4+2*u+5*Math.sin(a),5*(1-Math.cos(a)),3.6*(3*u*u-2*u*u*u)]}
+  const u=(t-.84)/.16;return[6+10*u,0,3.6*(1-3*u*u+2*u*u*u)];
+ }
+ return[U*t,0,0];
+}
+function localTangent(type,t){
+ if(type==='left'||type==='right'){const a=t*Math.PI/2;return V.norm([Math.cos(a),0,(type==='right'?1:-1)*Math.sin(a)])}
+ if(type==='hill')return V.norm([2*U,2.8*Math.PI*Math.sin(2*Math.PI*t),0]);
+ if(type==='up'||type==='down')return V.norm([2*U,(type==='up'?1:-1)*H*(6*t-6*t*t),0]);
+ if(type==='loop'){
+  if(t<.12)return[1,0,0];
+  if(t<=.84){const u=(t-.12)/.72,a=2*Math.PI*u;return V.norm([2+10*Math.PI*Math.cos(a),10*Math.PI*Math.sin(a),3.6*(6*u-6*u*u)])}
+  const u=(t-.84)/.16;return V.norm([10,0,-3.6*(6*u-6*u*u)]);
+ }
+ return[1,0,0];
+}
+const sampleCache=new Map();
+function piece(s,type){
+ const cacheKey=key(s)+':'+type;if(sampleCache.has(cacheKey))return sampleCache.get(cacheKey);
+ const N=type==='loop'?150:(['hill','up','down'].includes(type)?64:36),samples=[];let arc=0;
+ for(let i=0;i<=N;i++){
+  const t=i/N,p=V.add(rotate(local(type,t),s.h),[s.x*U,BASE+s.level*H,s.z*U]),tan=rotate(localTangent(type,t),s.h);
+  let right;
+  if(type==='loop'){const side=rotate([0,0,1],s.h);right=V.norm(V.sub(side,V.mul(tan,V.dot(side,tan))))}
+  else right=V.norm(V.cross(tan,[0,1,0]));
+  const up=V.norm(V.cross(right,tan));
+  if(i)arc+=V.len(V.sub(p,samples[i-1].p));
+  samples.push({p,tan,right,up,arc});
+ }
+ const result={type,start:{...s},end:end(s,type),samples,length:arc};
+ if(sampleCache.size>12000)sampleCache.clear();sampleCache.set(cacheKey,result);return result;
+}
+function build(types){let s={...START};const pieces=[];let total=0;for(const t of types){const p=piece(s,t);pieces.push(p);total+=p.length;s=p.end}return{types:[...types],pieces,end:s,total,closed:types.length>2&&same(s,START)}}
+function within(s){return Math.abs(s.x)<=BOUND&&Math.abs(s.z)<=BOUND&&s.level>=0&&s.level<=MAX_LEVEL}
+function spatialHash(pieces){
+ const bins=new Map();let offset=0;
+ for(const p of pieces){for(let i=0;i<p.samples.length;i+=2){const q=p.samples[i],cell=[Math.floor(q.p[0]/2),Math.floor(q.p[1]/3),Math.floor(q.p[2]/2)],k=cell.join(',');if(!bins.has(k))bins.set(k,[]);bins.get(k).push({p:q.p,arc:offset+q.arc})}offset+=p.length}
+ return{bins,total:offset};
+}
+function collides(candidate,hash,offset,closing){
+ const total=offset+candidate.length;
+ for(let i=0;i<candidate.samples.length;i+=2){
+  const q=candidate.samples[i],arc=offset+q.arc,cell=[Math.floor(q.p[0]/2),Math.floor(q.p[1]/3),Math.floor(q.p[2]/2)];
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
+   const near=hash.bins.get([cell[0]+dx,cell[1]+dy,cell[2]+dz].join(','));if(!near)continue;
+   for(const r of near){
+    if(arc-r.arc<3.6)continue; // The intended continuous joint is not a collision.
+    if(closing&&total-arc+r.arc<3.6)continue; // Intended station joint.
+    if(Math.abs(q.p[1]-r.p[1])<2.65&&Math.hypot(q.p[0]-r.p[0],q.p[2]-r.p[2])<1.85)return true;
+   }
+  }
+ }
+ return false;
+}
+function validate(types){
+ if(!Array.isArray(types)||types.length<1||types.length>MAX_PIECES||types[0]!=='station')return{ok:false,reason:'This is not a Little Coaster track.'};
+ let m=build(['station']);
+ for(let i=1;i<types.length;i++){
+  if(typeof types[i]!=='string'||!Object.prototype.hasOwnProperty.call(TYPES,types[i])||types[i]==='station')return{ok:false,reason:'That file has an unknown piece.'};
+  if(m.closed)return{ok:false,reason:'The track continues after its finish.'};
+  const c=piece(m.end,types[i]);if(!within(c.end))return{ok:false,reason:'That track goes outside our little park.'};
+  if(collides(c,spatialHash(m.pieces),m.total,same(c.end,START)))return{ok:false,reason:'Those pieces need a little more room.'};
+  m=build(types.slice(0,i+1));
+ }
+ return{ok:true,model:m};
+}
+function canAdd(model,type){
+ if(model.closed)return{ok:false,reason:'Your coaster is ready! Undo the last piece to build some more.'};
+ if(model.types.length>=MAX_PIECES)return{ok:false,reason:'Our park is full! Try finishing your coaster.'};
+ const c=piece(model.end,type);
+ if(c.end.level<0)return{ok:false,reason:'We are already at the bottom. Try a hill or go up first!'};
+ if(c.end.level>MAX_LEVEL)return{ok:false,reason:'That is high enough for our little park. Try going down!'};
+ if(!within(c.end))return{ok:false,reason:'Let’s turn back toward the station.'};
+ if(collides(c,spatialHash(model.pieces),model.total,same(c.end,START)))return{ok:false,reason:'That piece bumps another track. Try a different piece!'};
+ return{ok:true,piece:c};
+}
+class Heap{
+ constructor(){this.a=[]}get size(){return this.a.length}
+ push(n){const a=this.a;a.push(n);let i=a.length-1;while(i){const p=(i-1)>>1;if(a[p].f<=n.f)break;a[i]=a[p];i=p}a[i]=n}
+ pop(){const a=this.a,top=a[0],n=a.pop();if(a.length){let i=0;while(true){let j=i*2+1;if(j>=a.length)break;if(j+1<a.length&&a[j+1].f<a[j].f)j++;if(a[j].f>=n.f)break;a[i]=a[j];i=j}a[i]=n}return top}
+}
+/* Search is deliberately bounded and yields to the UI. It does not promise a
+   completion for every arbitrary layout. The original track is never changed
+   unless the entire proposed completion passes an independent validation. */
+async function finish(model,{budget=22000,yieldEvery=120,onProgress=()=>{},cancel=()=>false}={}){
+ if(model.closed)return{ok:true,types:[],expanded:0};
+ const staticHash=spatialHash(model.pieces),heap=new Heap(),best=new Map();
+ const heuristic=s=>Math.hypot(s.x-START.x,s.z-START.z)*.76+Math.abs(s.level-START.level)*1.6;
+ const first={s:model.end,g:0,f:heuristic(model.end),parent:null,type:null,extra:0,count:0};heap.push(first);best.set(key(first.s),0);
+ let expanded=0;
+ while(heap.size&&expanded<budget){
+  if(cancel())return{ok:false,reason:'cancelled',expanded};
+  const n=heap.pop();if(n.g>best.get(key(n.s))+.0001)continue;expanded++;
+  if(same(n.s,START)&&n.count>0){
+   const seq=[];for(let p=n;p.parent;p=p.parent)seq.push(p.type);seq.reverse();
+   const checked=validate([...model.types,...seq]);if(checked.ok)return{ok:true,types:seq,expanded};
+  }
+  if(n.count+model.types.length>=MAX_PIECES)continue;
+  for(const t of ['straight','right','left','down','up']){
+   const e=end(n.s,t);if(!within(e))continue;
+   const cost=(t==='straight'?1:t==='up'||t==='down'?3.3:1.32),g=n.g+cost,k=key(e);
+   if(g>=(best.get(k)??Infinity)-.00001)continue;
+   const c=piece(n.s,t),closing=same(e,START);
+   if(collides(c,staticHash,model.total+n.extra,closing))continue;
+   // Check proposed route against its own preceding pieces, not just the toy already built.
+   const ancestors=[];for(let p=n;p.parent;p=p.parent)ancestors.push(piece(p.parent.s,p.type));ancestors.reverse();
+   if(ancestors.length&&collides(c,spatialHash(ancestors),n.extra,false))continue;
+   best.set(k,g);heap.push({s:e,g,f:g+heuristic(e)*1.16,parent:n,type:t,extra:n.extra+c.length,count:n.count+1});
+  }
+  if(expanded%yieldEvery===0){onProgress(expanded);await new Promise(r=>setTimeout(r,0))}
+ }
+ return{ok:false,reason:'Let’s undo a piece to make room, then try again.',expanded};
+}
+function sample(model,distance){
+ let s=((distance%model.total)+model.total)%model.total;
+ for(let i=0;i<model.pieces.length;i++){
+  const p=model.pieces[i];if(s>p.length&&i<model.pieces.length-1){s-=p.length;continue}
+  const a=p.samples;let lo=0,hi=a.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(a[mid].arc<s)lo=mid;else hi=mid}
+  const t=Math.max(0,Math.min(1,(s-a[lo].arc)/(a[hi].arc-a[lo].arc||1))),q=a[lo],r=a[hi],tan=V.norm(V.lerp(q.tan,r.tan,t)),right=V.norm(V.lerp(q.right,r.right,t));
+  return{p:V.lerp(q.p,r.p,t),tan,right,up:V.norm(V.cross(right,tan))};
+ }
+}
+const API={U,H,BASE,MAX_LEVEL,BOUND,MAX_PIECES,START,TYPES,V,rotate,key,same,end,local,localTangent,piece,build,within,spatialHash,collides,validate,canAdd,finish,sample};
+if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.CoasterCore=API;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Purpose-built, dependency-free WebGL toy renderer. No remote resources. */
+(function(root){'use strict';
+const {V,U,BASE}=CoasterCore;
+const M={
+ identity:()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
+ multiply:(a,b)=>{const o=new Array(16).fill(0);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o},
+ ortho:(l,r,b,t,n,f)=>[2/(r-l),0,0,0,0,2/(t-b),0,0,0,0,-2/(f-n),0,-(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1],
+ perspective:(fov,a,n,f)=>{const s=1/Math.tan(fov/2);return[s/a,0,0,0,0,s,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0]},
+ look:(eye,target,up)=>{const z=V.norm(V.sub(eye,target)),x=V.norm(V.cross(up,z)),y=V.cross(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-V.dot(x,eye),-V.dot(y,eye),-V.dot(z,eye),1]},
+ frame:(p,right,up,forward)=>[...right,0,...up,0,...V.mul(forward,-1),0,...p,1],
+ transform:(m,p)=>{const q=[...p,1],r=[0,0,0,0];for(let i=0;i<4;i++)for(let k=0;k<4;k++)r[i]+=m[k*4+i]*q[k];return r}
+};
+const colors={grass:'#92DE75',shadow:'#6ABE65',rail:'#F53C34',tie:'#FFD355',steel:'#256290',cream:'#FFF4D9',yellow:'#F7BE52',green:'#1479BC',purple:'#9690C7',cloud:'#FAFAED'};
+const colorCache={};const rgb=c=>{if(Array.isArray(c))return c;if(!colorCache[c]){let h=c.replace('#','');colorCache[c]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255)}return colorCache[c]};
+class Mesh{
+ constructor(){this.data=[]}
+ triangle(a,b,c,color){const n=V.norm(V.cross(V.sub(b,a),V.sub(c,a))),col=rgb(color);for(const p of [a,b,c])this.data.push(...p,...n,...col)}
+ quad(a,b,c,d,color){this.triangle(a,b,c,color);this.triangle(a,c,d,color)}
+ box(p,size,color,basis=[[1,0,0],[0,1,0],[0,0,1]]){
+  const pt=(x,y,z)=>V.add(p,V.add(V.mul(basis[0],x*size[0]/2),V.add(V.mul(basis[1],y*size[1]/2),V.mul(basis[2],z*size[2]/2))));
+  const q=[pt(-1,-1,-1),pt(1,-1,-1),pt(1,1,-1),pt(-1,1,-1),pt(-1,-1,1),pt(1,-1,1),pt(1,1,1),pt(-1,1,1)];
+  for(const [a,b,c,d]of[[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]])this.quad(q[a],q[b],q[c],q[d],color);
+ }
+ cylinder(a,b,r,color,sides=8,r2=r){
+  const t=V.norm(V.sub(b,a)),ref=Math.abs(t[1])<.9?[0,1,0]:[1,0,0],rgt=V.norm(V.cross(t,ref)),up=V.cross(rgt,t);
+  for(let i=0;i<sides;i++){
+   const ring=(p,rad,j)=>V.add(p,V.add(V.mul(rgt,rad*Math.cos(j*2*Math.PI/sides)),V.mul(up,rad*Math.sin(j*2*Math.PI/sides))));
+   const p=ring(a,r,i),q=ring(a,r,i+1),s=ring(b,r2,i+1),t2=ring(b,r2,i);this.quad(p,t2,s,q,color);this.triangle(a,p,q,color);this.triangle(b,s,t2,color);
+  }
+ }
+ sphere(p,scale,color,lat=6,lon=9){
+  const f=(i,j)=>{const a=i*Math.PI/lat,b=j*2*Math.PI/lon;return[p[0]+scale[0]*Math.sin(a)*Math.cos(b),p[1]+scale[1]*Math.cos(a),p[2]+scale[2]*Math.sin(a)*Math.sin(b)]};
+  for(let i=0;i<lat;i++)for(let j=0;j<lon;j++)this.quad(f(i,j),f(i,j+1),f(i+1,j+1),f(i+1,j),color);
+ }
+ disk(p,r,color,n=24){for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;this.triangle(p,[p[0]+r*Math.sin(a),p[1],p[2]+r*Math.cos(a)],[p[0]+r*Math.sin(b),p[1],p[2]+r*Math.cos(b)],color)}}
+ tube(samples,offset,radius,color,sides=6){
+  const ring=(s,k)=>V.add(V.add(s.p,V.mul(s.right,offset)),V.add(V.mul(s.right,radius*Math.cos(k*2*Math.PI/sides)),V.mul(s.up,radius*Math.sin(k*2*Math.PI/sides))));
+  for(let i=0;i<samples.length-1;i++)for(let k=0;k<sides;k++)this.quad(ring(samples[i],k),ring(samples[i+1],k),ring(samples[i+1],k+1),ring(samples[i],k+1),color);
+ }
+}
+function trackMesh(model,ghost=false){
+ const mesh=new Mesh();
+ for(const piece of model.pieces){
+  const railColor=ghost?'#52A58B':colors.rail;
+  mesh.tube(piece.samples,-.72,.13,railColor);mesh.tube(piece.samples,.72,.13,railColor);
+  let nextTie=0,nextSupport=1.5;
+  for(let i=0;i<piece.samples.length;i++){
+   const s=piece.samples[i];
+   if(s.arc>=nextTie){mesh.box(V.add(s.p,V.mul(s.up,-.14)),[2.05,.18,.34],ghost?'#A4CFB9':colors.tie,[s.right,s.up,V.mul(s.tan,-1)]);nextTie+=.85}
+   if(!ghost&&s.arc>=nextSupport){
+    if(piece.type!=='loop'||s.arc<5||piece.length-s.arc<5){
+     const top=V.add(s.p,[0,-.31,0]);
+     if(top[1]>.4){mesh.cylinder([top[0],.04,top[2]],top,.14,colors.steel,6);mesh.box([top[0],.11,top[2]],[.85,.22,.85],'#CCD0B8')}
+    }
+    nextSupport+=3.7;
+   }
+  }
+  if(!ghost&&piece.type==='tunnel'){
+   const origin=[piece.start.x*U,BASE+piece.start.level*5,piece.start.z*U];
+   const point=p=>V.add(origin,CoasterCore.rotate(p,piece.start.h));
+   for(const x of [1.0,1.45,6.5,7.0]){
+    for(let i=0;i<16;i++){
+     const a=i*Math.PI/16,b=(i+1)*Math.PI/16;
+     mesh.cylinder(point([x,.25+2.45*Math.sin(a),2.45*Math.cos(a)]),point([x,.25+2.45*Math.sin(b),2.45*Math.cos(b)]),.22,colors.green,5);
+    }
+   }
+   for(let i=0;i<12;i++){
+    const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
+    mesh.quad(point([1.5,.28+2.48*Math.sin(a),2.48*Math.cos(a)]),point([6.5,.28+2.48*Math.sin(a),2.48*Math.cos(a)]),point([6.5,.28+2.48*Math.sin(b),2.48*Math.cos(b)]),point([1.5,.28+2.48*Math.sin(b),2.48*Math.cos(b)]),'#34B9DB');
+   }
+  }
+ }
+ return mesh;
+}
+function makeStation(){
+ const m=new Mesh(),x=-12,z=-8;
+ m.box([x,.36,z-2.3],[9,.72,2.7],'#DDBE89');m.box([x,.77,z-2.3],[9.2,.12,2.8],colors.cream);
+ for(const a of[-3.5,3.5])for(const b of[-3.25,-1.4])m.box([x+a,2.9,z+b],[.23,4.15,.23],colors.green);
+ for(const dz of[-.85,-3.95])m.box([x,5.0,z+dz],[10,.25,.2],colors.green);for(const dx of[-4.95,4.95])m.box([x+dx,5.0,z-2.4],[.2,.25,3.3],colors.green);
+ // Two simple gabled roof faces.
+ for(let i=0;i<10;i++){const a=x-5.1+i*1.02,b=a+1.02;m.quad([a,5.05,z-.7],[b,5.05,z-.7],[b,6.4,z-2.4],[a,6.4,z-2.4],colors.rail);m.quad([a,6.4,z-2.4],[b,6.4,z-2.4],[b,5.05,z-4.1],[a,5.05,z-4.1],'#C36C43');}
+ m.box([x,4.24,z-.92],[3.3,.7,.16],colors.cream);
+ // A readable start symbol, made from geometry rather than a loaded image.
+ m.triangle([x-.32,4.02,z-.815],[x+.32,4.24,z-.815],[x-.32,4.46,z-.815],colors.green);
+ m.cylinder([x-4.1,.3,z+2.25],[x-4.1,5.7,z+2.25],.075,colors.green,6);
+ m.quad([x-4.1,5.65,z+2.25],[x-2.1,5.2,z+2.25],[x-4.1,4.8,z+2.25],[x-4.1,5.65,z+2.25],colors.yellow);
+ return m;
+}
+function landscape(model){
+ const m=new Mesh();m.quad([-360,-.04,-360],[-360,-.04,360],[360,-.04,360],[360,-.04,-360],colors.grass);
+ // A few intentionally subtle patches; the child's workspace has no visible grid.
+ for(const[x,z,r]of[[-35,-12,9],[19,-24,7],[-14,24,9],[35,17,10]])m.disk([x,.008,z],r,'#AEEA79',36);
+ const samples=model.pieces.flatMap(p=>p.samples.filter((_,i)=>i%4===0).map(s=>s.p));
+ let seed=7331;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+ for(let i=0;i<48;i++){
+  const angle=rand()*Math.PI*2,radius=26+rand()*62,x=Math.cos(angle)*radius,z=Math.sin(angle)*radius,scale=.7+rand()*.75;
+  if(samples.some(p=>Math.hypot(p[0]-x,p[2]-z)<5))continue;
+  m.disk([x,.025,z],2.2*scale,colors.shadow,16);
+  m.cylinder([x,0,z],[x,3.8*scale,z],.27*scale,'#927250',6);
+  if(i%3===0){m.cylinder([x,1.7*scale,z],[x,7.5*scale,z],2.4*scale,'#178356',7,0);m.cylinder([x,3.5*scale,z],[x,8.6*scale,z],1.9*scale,'#16AC66',7,0)}
+  else{m.sphere([x,5*scale,z],[2.5*scale,3.1*scale,2.3*scale],i%2?'#2DB86B':'#56C865',5,7);m.sphere([x+1.4*scale,4.1*scale,z+.9*scale],[1.6*scale,2*scale,1.7*scale],'#41B767',5,7)}
+ }
+ for(let i=0;i<24;i++){
+  const angle=i*2*Math.PI/24,x=Math.cos(angle)*170,z=Math.sin(angle)*170;
+  m.sphere([x,-7,z],[28+rand()*20,22+rand()*12,26+rand()*18],i%2?'#72BFCA':'#58B9AE',5,8);
+ }
+ for(let i=0;i<12;i++){
+  const a=i*2*Math.PI/12,x=Math.cos(a)*105,z=Math.sin(a)*105,y=29+(i%4)*6;
+  for(let j=0;j<3;j++)m.sphere([x+j*4-4,y+(j===1?1.2:0),z],[5.7,2.2+(j===1?1:0),3.3],colors.cloud,5,8);
+ }
+ // Balloon at the edge of the park gives the front-seat view a distant landmark.
+ m.sphere([40,32,-44],[4,5.2,4],'#FF575A',8,12);m.sphere([40,32.5,-44.1],[2.4,5.1,4.05],'#FFE866',8,10);
+ m.box([40,23.7,-44],[1.8,1.3,1.5],'#A17F55');
+ for(const dx of[-.75,.75])m.cylinder([40+dx,24,-44],[40+dx*2,27.8,-44],.035,colors.steel,5);
+ return m;
+}
+function carMesh(){
+ const m=new Mesh();
+ m.box([0,.34,0],[1.65,.58,2.7],colors.green);m.box([0,.68,-.96],[1.67,.72,.56],colors.rail);
+ m.box([0,.85,.8],[1.47,1.08,.25],colors.yellow);m.box([0,.63,.26],[1.4,.24,.82],colors.yellow);
+ m.box([-.77,.71,0],[.14,.28,1.55],colors.green);m.box([.77,.71,0],[.14,.28,1.55],colors.green);
+ m.cylinder([-.67,1.05,-.49],[.67,1.05,-.49],.075,colors.cream,7);
+ for(const x of[-.87,.87])for(const z of[-.86,.86])m.cylinder([x-.12,.03,z],[x+.12,.03,z],.25,'#355655',9);
+ return m;
+}
+function markerMesh(){const m=new Mesh();for(let i=0;i<28;i++){const a=i*Math.PI*2/28,b=(i+1)*Math.PI*2/28;m.cylinder([1.55*Math.sin(a),.08,1.55*Math.cos(a)],[1.55*Math.sin(b),.08,1.55*Math.cos(b)],.10,'#357D62',5)}m.sphere([0,.33,0],[.38,.38,.38],'#F8D47C',5,8);return m}
+// Collectible stars use the moving track frame, including in loops and tunnels.
+// Both renderers draw the very same three-dimensional, beveled mesh.
+function starMesh(){
+ const m=new Mesh(),pt=i=>{const a=i*Math.PI/5,r=i%2?.28:.56;return [r*Math.sin(a),r*Math.cos(a),0]};
+ for(let i=0;i<10;i++){
+   const a=pt(i),b=pt(i+1);
+   for(const sign of [1,-1])m.triangle(a,b,[0,0,.16*sign],i%2?'#FFAE0C':'#FFE748');
+   m.cylinder(a,b,.022,'#FF9408',5);
+ }
+ return m;
+}
+class Renderer{
+ constructor(canvas){
+  this.canvas=canvas;const gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})||canvas.getContext('experimental-webgl',{antialias:true,alpha:false});
+  if(!gl)return new SoftwareRenderer(canvas);this.gl=gl;this.kind='WebGL';
+  const vertex=`attribute vec3 aPosition;attribute vec3 aNormal;attribute vec3 aColor;uniform mat4 uVP;uniform mat4 uModel;uniform vec3 uEye;varying vec3 vColor;varying float vFog;void main(){vec4 world=uModel*vec4(aPosition,1.0);vec3 n=normalize(mat3(uModel)*aNormal);float light=0.66+0.30*max(0.0,dot(n,normalize(vec3(-0.5,1.0,0.6))))+0.06*max(n.y,0.0);vColor=aColor*light;vFog=smoothstep(90.0,240.0,length(world.xyz-uEye));gl_Position=uVP*world;}`;
+  const frag=`precision mediump float;varying vec3 vColor;varying float vFog;uniform float uAlpha;uniform vec3 uTint;void main(){gl_FragColor=vec4(mix(vColor*uTint,vec3(0.50,0.875,1.0),vFog),uAlpha);}`;
+  const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};
+  this.program=gl.createProgram();const vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,frag);gl.attachShader(this.program,vs);gl.attachShader(this.program,fs);gl.linkProgram(this.program);gl.deleteShader(vs);gl.deleteShader(fs);
+  if(!gl.getProgramParameter(this.program,gl.LINK_STATUS))throw Error('Could not prepare the 3D scene.');gl.useProgram(this.program);
+  this.attrs=['aPosition','aNormal','aColor'].map(n=>gl.getAttribLocation(this.program,n));this.uniforms={};for(const n of ['uVP','uModel','uEye','uAlpha','uTint'])this.uniforms[n]=gl.getUniformLocation(this.program,n);
+  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(.50,.875,1.0,1);
+  this.meshes={};this.eye=[50,60,70];this.target=[0,0,0];this.span=53;this.angle=Math.PI/4;this.tilt=.78;this.vp=M.identity();this.right=[1,0,0];this.up=[0,1,0];
+  this.upload('station',makeStation());this.upload('car',carMesh());this.upload('marker',markerMesh());this.upload('star',starMesh());
+ }
+ upload(name,mesh){const gl=this.gl;if(this.meshes[name])gl.deleteBuffer(this.meshes[name].buffer);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.data),gl.STATIC_DRAW);this.meshes[name]={buffer,count:mesh.data.length/9}}
+ remove(name){if(this.meshes[name]){this.gl.deleteBuffer(this.meshes[name].buffer);delete this.meshes[name]}}
+ rebuild(model){this.upload('landscape',landscape(model));this.upload('track',trackMesh(model));this.model=model}
+ preview(candidate){if(!candidate){this.remove('ghost');return}this.upload('ghost',trackMesh({pieces:[candidate]},true))}
+ resize(){const ratio=Math.min(window.devicePixelRatio||1,1.8),w=this.canvas.clientWidth,h=this.canvas.clientHeight;if(this.canvas.width!==Math.round(w*ratio)||this.canvas.height!==Math.round(h*ratio)){this.canvas.width=Math.round(w*ratio);this.canvas.height=Math.round(h*ratio)}this.gl.viewport(0,0,this.canvas.width,this.canvas.height);this.aspect=w/h;return{w,h}}
+ buildCamera(){
+  const distance=80,dir=[Math.sin(this.angle)*Math.cos(this.tilt),Math.sin(this.tilt),Math.cos(this.angle)*Math.cos(this.tilt)];this.eye=V.add(this.target,V.mul(dir,distance));
+  const view=M.look(this.eye,this.target,[0,1,0]);this.right=[view[0],view[4],view[8]];this.up=[view[1],view[5],view[9]];this.forward=V.norm(V.sub(this.target,this.eye));
+  this.vp=M.multiply(M.ortho(-this.span*this.aspect/2,this.span*this.aspect/2,-this.span/2,this.span/2,.1,500),view);
+ }
+ rideCamera(frame){
+  this.eye=V.add(frame.p,V.add(V.mul(frame.up,1.9),V.mul(frame.tan,-.8)));
+  const view=M.look(this.eye,V.add(this.eye,V.sub(frame.tan,V.mul(frame.up,.08))),frame.up);this.vp=M.multiply(M.perspective(68*Math.PI/180,this.aspect,.06,400),view);
+ }
+ project(p){const q=M.transform(this.vp,p);return{x:(q[0]/q[3]*.5+.5)*this.canvas.clientWidth,y:(-.5*q[1]/q[3]+.5)*this.canvas.clientHeight,visible:q[3]>0}}
+ groundPoint(x,y,height){const w=this.canvas.clientWidth,h=this.canvas.clientHeight,base=V.add(this.eye,V.add(V.mul(this.right,(x/w-.5)*this.span*this.aspect),V.mul(this.up,(.5-y/h)*this.span)));return V.add(base,V.mul(this.forward,(height-base[1])/(this.forward[1]||-.01)))}
+ draw(name,matrix=M.identity(),alpha=1,tint=[1,1,1]){
+  const o=this.meshes[name];if(!o)return;const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,o.buffer);
+  this.attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});
+  gl.uniformMatrix4fv(this.uniforms.uModel,false,new Float32Array(matrix));gl.uniform1f(this.uniforms.uAlpha,alpha);gl.uniform3fv(this.uniforms.uTint,tint);gl.drawArrays(gl.TRIANGLES,0,o.count);
+ }
+ render({mode='build',frame,marker,ghostMatrix,ghostValid=true,time=0,stars=[]}){
+  this.resize();mode==='ride'?this.rideCamera(frame):this.buildCamera();const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniformMatrix4fv(this.uniforms.uVP,false,new Float32Array(this.vp));gl.uniform3fv(this.uniforms.uEye,this.eye);
+  this.draw('landscape');this.draw('station');this.draw('track');for(const m of stars)this.draw('star',m);
+  if(frame)this.draw('car',M.frame(frame.p,frame.right,frame.up,frame.tan));
+  if(mode==='build'&&marker){const mat=M.identity();mat[12]=marker[0];mat[13]=marker[1]+.09+Math.sin(time*2.6)*.12;mat[14]=marker[2];this.draw('marker',mat)}
+  if(mode==='build'&&this.meshes.ghost){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);this.draw('ghost',ghostMatrix||M.identity(),.55,ghostValid?[1,1,1]:[1.5,.55,.55]);gl.depthMask(true);gl.disable(gl.BLEND)}
+ }
+}
+
+/* Software 3D fallback: the same model and cameras, projected to Canvas 2D.
+   Useful on browsers that disable WebGL. Painter sorting is intentionally a
+   toy-quality fallback, not a general-purpose hidden-surface renderer. */
+class SoftwareRenderer{
+ constructor(canvas){
+  this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});if(!this.ctx)throw Error('Please reopen this game in a browser that supports Canvas.');
+  this.kind='Canvas software 3D';this.meshes={};this.eye=[50,60,70];this.target=[0,0,0];this.span=53;this.angle=Math.PI/4;this.tilt=.78;this.vp=M.identity();this.right=[1,0,0];this.up=[0,1,0];this.frameNumber=0;
+  this.upload('station',makeStation());this.upload('car',carMesh());this.upload('marker',markerMesh());this.upload('star',starMesh());
+ }
+ upload(name,mesh){
+  const tris=[],d=mesh.data,light=V.norm([-.5,1,.6]);
+  for(let i=0;i<d.length;i+=27){
+   const normal=d.slice(i+3,i+6),col=d.slice(i+6,i+9),shade=.66+.30*Math.max(0,V.dot(normal,light))+.06*Math.max(normal[1],0);
+   const vertices=[d.slice(i,i+3),d.slice(i+9,i+12),d.slice(i+18,i+21)];
+   tris.push({vertices,normal,color:col.map(v=>v*shade),center:V.mul(V.add(V.add(vertices[0],vertices[1]),vertices[2]),1/3)});
+  }
+  this.meshes[name]={tris};
+ }
+ remove(name){delete this.meshes[name]}
+ resize(){
+  const w=this.canvas.clientWidth,h=this.canvas.clientHeight;
+  if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}this.aspect=w/h;return{w,h};
+ }
+ render({mode='build',frame,marker,ghostMatrix,ghostValid=true,time=0,stars=[]}){
+  const {w,h}=this.resize();mode==='ride'?this.rideCamera(frame):this.buildCamera();
+  const ctx=this.ctx;ctx.fillStyle='#7fdfff';ctx.fillRect(0,0,w,h);const vp=this.vp,eye=this.eye,queue=[],ghostQueue=[];
+  const project=p=>[vp[0]*p[0]+vp[4]*p[1]+vp[8]*p[2]+vp[12],vp[1]*p[0]+vp[5]*p[1]+vp[9]*p[2]+vp[13],vp[2]*p[0]+vp[6]*p[1]+vp[10]*p[2]+vp[14],vp[3]*p[0]+vp[7]*p[1]+vp[11]*p[2]+vp[15]];
+  const transform=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
+  const clipNear=ps=>{
+   const out=[];for(let i=0;i<ps.length;i++){const a=ps[i],b=ps[(i+1)%ps.length],ina=a[3]>=.075,inb=b[3]>=.075;if(ina)out.push(a);if(ina!==inb){const t=(.075-a[3])/(b[3]-a[3]);out.push(a.map((v,k)=>v+(b[k]-v)*t))}}return out;
+  };
+  const paint=(poly)=>{ctx.fillStyle=poly.css;ctx.strokeStyle=poly.css;ctx.lineWidth=.35;ctx.beginPath();ctx.moveTo(poly.xy[0],poly.xy[1]);for(let i=2;i<poly.xy.length;i+=2)ctx.lineTo(poly.xy[i],poly.xy[i+1]);ctx.closePath();ctx.fill();ctx.stroke();};
+  const collect=(name,matrix=null,ghost=false)=>{
+   const mesh=this.meshes[name];if(!mesh)return;
+   const triangles=mesh.tris;
+   for(let i=0;i<triangles.length;i++){
+    const tri=triangles[i];let world=matrix?tri.vertices.map(p=>transform(matrix,p)):tri.vertices;
+    if(name!=='landscape'||i>=2){
+     if(world.every(p=>p[1]<-.015))continue;
+     if(world.some(p=>p[1]<-.015)){
+      const out=[];for(let j=0;j<world.length;j++){const a=world[j],b=world[(j+1)%world.length],ina=a[1]>=-.015,inb=b[1]>=-.015;if(ina)out.push(a);if(ina!==inb){const t=(-.015-a[1])/(b[1]-a[1]);out.push(V.lerp(a,b,t))}}world=out;
+     }
+    }
+    let ps=world.map(project);
+    if(ps.every(p=>p[3]<.075))continue;
+    if(ps.some(p=>p[3]<.075))ps=clipNear(ps);
+    if(ps.length<3)continue;
+    if(ps.every(p=>p[0]<-p[3])||ps.every(p=>p[0]>p[3])||ps.every(p=>p[1]<-p[3])||ps.every(p=>p[1]>p[3]))continue;
+    const xy=[],depth=ps.reduce((s,p)=>s+p[2]/p[3],0)/ps.length;
+    for(const p of ps)xy.push((p[0]/p[3]*.5+.5)*w,(-p[1]/p[3]*.5+.5)*h);
+    // Tiny triangles do not contribute meaningful detail on a software canvas.
+    if(Math.abs((xy[2]-xy[0])*(xy[5]-xy[1])-(xy[4]-xy[0])*(xy[3]-xy[1]))<.18)continue;
+    const center=matrix?transform(matrix,tri.center):tri.center,dist=Math.hypot(center[0]-eye[0],center[1]-eye[1],center[2]-eye[2]);
+    let fog=Math.max(0,Math.min(1,(dist-90)/150));fog=fog*fog*(3-2*fog);
+    const fogcol=[.50,.875,1.0],tint=ghost&&!ghostValid?[1.5,.55,.55]:[1,1,1],col=tri.color.map((v,j)=>Math.round(255*Math.min(1,v*tint[j]*(1-fog)+fogcol[j]*fog)));
+    const poly={xy,depth,css:`rgb(${col[0]},${col[1]},${col[2]})`};
+    if(name==='landscape'&&i<2){poly.css='#86d46b';paint(poly)}else(ghost?ghostQueue:queue).push(poly);
+   }
+  };
+  collect('landscape');collect('station');collect('track');for(const m of stars)collect('star',m);if(frame)collect('car',M.frame(frame.p,frame.right,frame.up,frame.tan));
+  if(mode==='build'&&marker){const mat=M.identity();mat[12]=marker[0];mat[13]=marker[1]+.09+Math.sin(time*2.6)*.12;mat[14]=marker[2];collect('marker',mat)}
+  if(mode==='build')collect('ghost',ghostMatrix,true);
+  queue.sort((a,b)=>b.depth-a.depth);for(const poly of queue)paint(poly);
+  ctx.globalAlpha=.55;ghostQueue.sort((a,b)=>b.depth-a.depth);for(const poly of ghostQueue)paint(poly);ctx.globalAlpha=1;
+ }
+}
+for(const name of ['buildCamera','rideCamera','project','groundPoint','rebuild','preview'])SoftwareRenderer.prototype[name]=Renderer.prototype[name];
+
+root.CoasterView={Renderer,SoftwareRenderer,Mesh,M,trackMesh};
+})(window);
+</script>
+<script>/* Little Coaster 0.1 — interaction, local saves, and front-seat animation. */
+(function(){'use strict';
+const C=CoasterCore,{V}=C,{Renderer,M}=CoasterView,$=id=>document.getElementById(id);
+const paths={
+ home:'M2 11 12 2 22 11 M5 9V22H10V15H14V22H19V9',
+ spark:'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z',
+ play:'m9 5 11 7-11 7V5Z',pause:'M8 5v14M16 5v14',
+ rotate:'M19 8a8 8 0 1 0 1 8M19 3v5h-5',fit:'M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5',
+ back:'m10 5-7 7 7 7M3 12h18',undo:'m8 4-5 5 5 5M3 9h10a7 7 0 0 1 0 14',reset:'M20 9a8 8 0 1 0 0 7M20 3v6h-6',
+ sound:'M3 9h4l5-4v14l-5-4H3V9ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',mute:'M3 9h4l5-4v14l-5-4H3V9ZM17 9l5 6m0-6-5 6'
+};
+const icon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?3:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.spark}"/></svg>`;
+document.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon));
+const iconTrack=(type)=>{
+ let p,extra='',ties='';
+ switch(type){
+  case'straight':p='M13 37 60 12';break;
+  case'left':p='M16 38V28Q16 12 33 12H59';break;
+  case'right':p='M15 12H35Q57 12 57 31V38';break;
+  case'hill':p='M8 36C22 36 22 10 36 10S49 36 65 36';extra='<path d="M26 35V20m20 15V20" stroke="#a7a994" stroke-width="2"/>';break;
+  case'up':p='M8 37C31 37 35 11 64 11';extra='<path d="M47 35V17m12 18V12" stroke="#a7a994" stroke-width="2"/>';break;
+  case'down':p='M8 11C34 11 36 37 64 37';extra='<path d="M13 34V12m13 22V17" stroke="#a7a994" stroke-width="2"/>';break;
+  case'tunnel':p='M9 38 64 14';extra='<path d="M22 33V22c0-18 27-24 27-5v6" stroke="#70a38e" stroke-width="8" fill="none"/><path d="M29 29V19c0-8 10-12 14-5" fill="none" stroke="#c7dcca" stroke-width="3"/>';break;
+  case'loop':p='M6 38H32C61 38 59 5 40 6 19 6 17 37 46 38H68';break;
+ }
+ if(type==='straight')ties='<path d="m21 27 5 10m7-17 5 10m7-17 5 10" stroke="#b7a480" stroke-width="3"/>';
+ return`<svg viewBox="0 0 74 48" aria-hidden="true">${extra}${ties}<path d="${p}" fill="none" stroke="#E49B28" stroke-width="9" stroke-linecap="round"/><path d="${p}" fill="none" stroke="#f54730" stroke-width="5.5" stroke-linecap="round"/><path d="${p}" fill="none" stroke="#fff0c7" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+};
+const palette=['straight','left','right','hill','up','down','tunnel','loop'],bgs=['#e7f9ff','#ffefc5','#ffefc5','#e5dcff','#d7f7de','#d7f7de','#cef2ff','#ffdccc'];
+$('pieceTray').innerHTML=palette.map((t,i)=>`<button class="piece-card" data-type="${t}" aria-label="Add ${C.TYPES[t].name.toLowerCase()}" title="Drag to the glowing end, or click to add. Keyboard: ${i+1}" style="--card-bg:${bgs[i]}"><span class="card-number">${i+1}</span>${iconTrack(t)}<span class="label">${C.TYPES[t].name}</span></button>`).join('');
+let renderer,model,history=[],mode='build',busy=false,finishToken=0,previewType=null,ghostMatrix=null,ghostValid=true,drag=null,pan=null,toastTimer=null,paused=false,rideDistance=3,rideElapsed=0,speed=4.3,parkDistance=3,muted=true,audio=null,lastTime=0,animationId=null,contextLost=false,focusReturn=null;
+let cameraTarget=[0,1,0],cameraSpan=40,cameraAngle=Math.PI/4;
+const storageKey='little-coaster-track-v1',reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The guide is optional. The blueprints double as one-tap finished examples.
+const trails={
+ sunny:{name:'Tunnel hills',pieces:['hill','right','tunnel']},
+ sky:{name:'Cloud climber',pieces:['up','right','straight','right','down']},
+ loop:{name:'Loop the loop',pieces:['loop','right','tunnel']},
+ twist:{name:'Double dare',pieces:['loop','right','tunnel','loop','right']}
+};
+let trail=null,starCount=0,targets=[],rumble=null;
+function pathFits(types,key){
+ const path=Object.prototype.hasOwnProperty.call(trails,key)&&trails[key].pieces;
+ return !!path&&types.slice(1,1+path.length).every((t,i)=>path[i]===t);
+}
+function suggested(){
+ return trail&&!model.closed?trails[trail].pieces[model.types.length-1]||null:null;
+}
+function guideUI(){
+ const next=suggested(),hint=$('guide');
+ hint.hidden=!next;
+ if(next){
+  hint.innerHTML=iconTrack(next);
+  hint.setAttribute('aria-label','Add '+C.TYPES[next].name.toLowerCase()+' with Fox');
+ }
+ document.querySelectorAll('.piece-card').forEach(b=>b.classList.toggle('suggested',b.dataset.type===next));
+ $('finishBtn').classList.toggle('suggested',!!trail&&!model.closed&&!next);
+ $('statusTitle').textContent=model.closed?'Let’s ride!':next?'Find this piece!':trail?'Finish the track!':'Pick a piece!';
+ $('statusText').textContent=model.closed?'Catch all three stars.':next?C.TYPES[next].name+' · '+model.types.length+' of '+trails[trail].pieces.length:trail?'Tap the yellow button.':'Tap below or drag it to the track.';
+}
+function starsForRide(t){
+ return targets.slice(starCount).map(({frame:f})=>{
+  const p=V.add(f.p,V.mul(f.up,1.64+.07*Math.sin(t*2)));
+  return M.frame(p,f.right,f.up,f.tan);
+ });
+}
+function setStars(n){
+ starCount=n;
+ const bar=$('stars');
+ bar.setAttribute('aria-label',n+' of 3 stars');
+ Array.from(bar.children).forEach((b,i)=>b.classList.toggle('caught',i<n));
+}
+function soundRide(){
+ const running=mode==='ride'&&!muted&&!paused&&!document.hidden&&$('modal').hidden;
+ if(!running){rumble?.pause();return}
+ try{
+   if(!rumble){rumble=new Audio('coaster.mp3');rumble.loop=true;rumble.volume=.21}
+   rumble.playbackRate=speed>5?1.12:.85;
+   rumble.play()?.catch(()=>{});
+ }catch{/* The ride stays playable when audio is unavailable. */}
+}
+function showToast(text,persist=false){$('toast').textContent=text;$('toast').classList.add('visible');clearTimeout(toastTimer);if(!persist)toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),4000)}
+function chime(kind='snap'){
+ if(muted)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();const notes=kind==='ready'?[523.25,659.25,783.99]:kind==='undo'?[330]:[660,880];notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.085;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.24);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.25)})}catch(_){muted=true;updateSound()}
+}
+function updateSound(){$('soundBtn').innerHTML=icon(muted?'mute':'sound');$('soundBtn').setAttribute('aria-label',muted?'Turn sounds on':'Turn sounds off');$('soundBtn').setAttribute('title',muted?'Turn sounds on':'Turn sounds off');$('soundBtn').setAttribute('aria-pressed',String(!muted))}
+function saveLocal(){try{localStorage.setItem(storageKey,JSON.stringify({schema:'little-coaster/1',pieces:model.types,trail}))}catch(_){/* File/private browser modes may not permit persistent storage. */}}
+function updateUI(){
+ const closed=model.closed;
+ $('pieceCount').textContent=`${model.types.length} ${model.types.length===1?'piece':'pieces'} connected${closed?' · One complete circuit':''}`;
+ guideUI();
+ $('rideBtn').disabled=!closed||busy;$('finishBtn').disabled=closed||busy;$('undoBtn').disabled=busy||(!history.length&&model.types.length<=1);$('clearBtn').disabled=busy;$('exampleBtn').disabled=busy;
+ $('finishBtn').classList.toggle('busy',busy);$('finishText').textContent=busy?'Finding the way…':closed?'Track connected!':'Finish my track';
+ $('endLabelText').textContent=closed?'READY TO RIDE!':'ADD HERE';
+ document.querySelectorAll('.piece-card').forEach(b=>b.disabled=closed||busy);
+}
+function fitCamera(immediate=false){
+ const pts=model.pieces.flatMap(p=>p.samples.filter((_,i)=>i%5===0).map(q=>q.p));pts.push([-17,6.4,-12],[-7,0,-4]);
+ const mn=[0,1,2].map(i=>Math.min(...pts.map(p=>p[i]))),mx=[0,1,2].map(i=>Math.max(...pts.map(p=>p[i]))),mid=V.mul(V.add(mn,mx),.5);
+ const dir=[Math.sin(cameraAngle)*Math.cos(renderer.tilt),Math.sin(renderer.tilt),Math.cos(cameraAngle)*Math.cos(renderer.tilt)],right=V.norm(V.cross([0,1,0],dir)),up=V.cross(dir,right);
+ const xs=pts.map(p=>V.dot(V.sub(p,mid),right)),ys=pts.map(p=>V.dot(V.sub(p,mid),up)),w=$('world').clientWidth,h=$('world').clientHeight,aspect=w/h;
+ const vert=Math.max(...ys)-Math.min(...ys),horiz=Math.max(...xs)-Math.min(...xs),usable=Math.max(h*.4,h-195);
+ cameraSpan=Math.max(29,vert*h/usable*1.20,horiz/aspect*1.27);cameraSpan=Math.min(280,cameraSpan);
+ // Reserve a little space for the instructions above the toy and ride buttons below.
+ cameraTarget=V.add(mid,V.mul(up,Math.min(1.8,32/h*cameraSpan)));
+ if(immediate){renderer.target=[...cameraTarget];renderer.span=cameraSpan;renderer.angle=cameraAngle}
+}
+function clearPreview(){previewType=null;ghostMatrix=null;renderer.preview(null);document.querySelectorAll('.piece-card').forEach(b=>b.classList.remove('selected'));if(model)$('endLabelText').textContent=model.closed?'READY TO RIDE!':'ADD HERE'}
+function changeTrack(types,{remember=true,fit=true,celebrate=true,guide=trail}={}){
+ const wasClosed=model?.closed||false;if(remember&&model){history.push({types:[...model.types],trail});if(history.length>60)history.shift()}
+ trail=pathFits(types,guide)?guide:null;model=C.build(types);parkDistance=3;clearPreview();renderer.rebuild(model);if(fit)fitCamera();saveLocal();updateUI();
+ if(model.closed&&!wasClosed&&celebrate){$('rideBtn').classList.remove('ready');void $('rideBtn').offsetWidth;$('rideBtn').classList.add('ready');showToast('Click! A complete coaster. Let’s ride!');chime('ready')}
+}
+function addPiece(type){
+ if(busy||mode!=='build')return;const r=C.canAdd(model,type);if(!r.ok){showToast(r.reason);clearPreview();return false}
+ changeTrack([...model.types,type]);if(!model.closed)chime();return true;
+}
+function showPreview(type){
+ if(busy||mode!=='build'||model.closed)return;
+ if(previewType!==type){const c=C.piece(model.end,type);renderer.preview(c);previewType=type;ghostValid=C.canAdd(model,type).ok;document.querySelectorAll('.piece-card').forEach(b=>b.classList.toggle('selected',b.dataset.type===type))}
+ ghostMatrix=null;
+}
+async function finishTrack(){
+ if(busy||model.closed||mode!=='build')return;busy=true;clearPreview();updateUI();const token=++finishToken;
+ try{
+  const r=await C.finish(model,{cancel:()=>finishToken!==token});
+  if(token!==finishToken)return;busy=false;
+  if(r.ok){changeTrack([...model.types,...r.types]);showToast(`All connected! ${r.types.length} more pieces brought us home.`)}else{updateUI();showToast(r.reason)}
+ }catch(err){busy=false;updateUI();showToast('That route needs a little more room. Try Undo, then finish again.');console.error(err)}
+}
+function undo(){if(busy||mode!=='build')return;const previous=history.pop()||(model.types.length>1?{types:model.types.slice(0,-1),trail}:null);if(previous){changeTrack(previous.types,{remember:false,celebrate:false,guide:previous.trail});chime('undo')}}
+function startOver(){if(busy)return;if(mode==='ride')backToBuild();changeTrack(['station'],{guide:null});showToast('A fresh start! Undo brings your track back.')}
+function openModal(html){focusReturn=document.activeElement;$('modalContent').innerHTML=html;$('modal').hidden=false;soundRide();requestAnimationFrame(()=>$('closeModal').focus())}
+function closeModal(){$('modal').hidden=true;soundRide();if(focusReturn&&document.contains(focusReturn))focusReturn.focus()}
+function help(){
+ openModal(`<div class="eyebrow">WELCOME TO YOUR LITTLE PARK</div><h2 id="modalTitle">Big ideas.<br>Little builder.</h2><div class="howto"><span class="step-number">1</span><p><strong>Pick a track piece.</strong> Drag it to the glowing end, or simply tap it. The game turns and connects it for you.</p></div><div class="howto"><span class="step-number">2</span><p><strong>Make your way home.</strong> Add pieces yourself, or press <strong>Finish my track</strong> for a helping hand.</p></div><div class="howto"><span class="step-number">3</span><p><strong>Press Ride!</strong> Take one front-seat lap, then ride again or build something new. Start with Gentle.</p></div><div class="grownup-box"><div class="eyebrow">A NOTE FOR GROWN-UPS</div><p>Tap Build with Fox for a picture trail. Tap the glowing piece at each step, or invent your own route with any other piece. Undo brings the trail back. Drag the grass to move the view and use + / − to zoom.</p><p>Hills return to the same height. Go up and Go down change levels. Big loop turns upside down. Rides follow your track at the speed you choose. Stop or pause any time.</p><p>The game tries to remember the last track in this browser. For a reliable copy, save a track file. Your saved track stays on this device.</p><div class="modal-actions"><button id="saveBtn" class="save-button">Save track</button><button id="loadBtn" class="save-button">Open track</button></div><p>Keyboard shortcuts<br> 1–8 add pieces · F finishes · Space rides / pauses · Backspace undoes · Escape returns to building.</p></div>`);
+ $('saveBtn').onclick=exportTrack;$('loadBtn').onclick=()=>$('openTrack').click();
+}
+function exportTrack(){
+ const data={schema:'little-coaster/1',version:'0.2.0',name:'My little coaster',pieces:[...model.types]};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='My_Little_Coaster_Track.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Your track file is ready. Keep it somewhere safe!');
+}
+function examples(){
+ if(busy||mode!=='build')return;
+ const rows=Object.entries(trails).map(([k,t])=>{
+  const pieces=t.pieces.map(iconTrack).join('');
+  return '<div class="blueprint"><button data-guide="'+k+'" aria-label="Build '+t.name+'"><strong>'+t.name+'</strong><span>'+pieces+'</span></button><button class="quick" data-example="'+k+'" aria-label="Finish '+t.name+' for me">'+icon('spark')+' Finish</button></div>';
+ }).join('');
+ openModal('<h2 id="modalTitle">Build with Fox</h2><p>Pick a picture trail. Tap the glowing pieces, or let Fox finish one for you.</p>'+rows+'<button id="freeBuild" class="save-button">Build my own</button>');
+ document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>loadExample(b.dataset.example));
+ document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>{
+   const choice=b.dataset.guide;
+   closeModal();changeTrack(['station'],{guide:choice});chime();
+ });
+ $('freeBuild').onclick=()=>{closeModal();trail=null;saveLocal();updateUI()};
+}
+async function loadExample(name){
+ closeModal();if(!Object.prototype.hasOwnProperty.call(trails,name))return;
+ const seq=['station',...trails[name].pieces];
+ const check=C.validate(seq);if(!check.ok){showToast(check.reason);return}
+ const token=++finishToken;busy=true;updateUI();
+ try{
+   const r=await C.finish(check.model,{cancel:()=>finishToken!==token});
+   if(token!==finishToken)return;
+   busy=false;
+   if(r.ok)changeTrack([...seq,...r.types],{guide:name});
+   else{updateUI();showToast(r.reason)}
+ }catch(e){busy=false;updateUI();showToast('Please try that track again.')}
+}
+function startRide(){
+ if(!model.closed||busy)return;closeModal();clearPreview();mode='ride';paused=false;rideDistance=3;rideElapsed=0;
+ targets=[.22,.5,.79].map(progress=>{const distance=3+model.total*progress;return {distance,frame:C.sample(model,distance)}});
+ setStars(0);soundRide();$('rideProgress').textContent='0%';$('pauseBtn').innerHTML=icon('pause');$('pauseBtn').setAttribute('aria-label','Pause ride');document.body.classList.add('riding');$('rideControls').hidden=false;$('rideBadge').hidden=false;$('toast').classList.remove('visible');$('backBtn').focus();chime('ready');
+}
+function backToBuild(){mode='build';paused=false;soundRide();document.body.classList.remove('riding');$('rideControls').hidden=true;$('rideBadge').hidden=true;fitCamera(true);$('rideBtn').focus()}
+function togglePause(){if(mode!=='ride')return;paused=!paused;soundRide();$('pauseBtn').innerHTML=icon(paused?'play':'pause');$('pauseBtn').setAttribute('aria-label',paused?'Resume ride':'Pause ride');$('pauseBtn').setAttribute('title',paused?'Resume ride':'Pause ride')}
+function completeRide(){
+ paused=true;chime('ready');openModal(`<div class="complete-dialog"><div class="complete-star" aria-hidden="true">★★★</div><div class="eyebrow">LOOK WHAT YOU MADE</div><h2 id="modalTitle">That was your coaster!</h2><p>You caught all three stars on ${model.types.length} pieces!</p><div class="modal-actions"><button id="againBtn" class="primary-button">Ride again!</button><button id="buildMoreBtn" class="save-button">Build some more</button></div></div>`);
+ $('againBtn').onclick=startRide;$('buildMoreBtn').onclick=()=>{closeModal();backToBuild()};
+}
+function setSpeed(value){speed=value;soundRide();$('gentleBtn').classList.toggle('selected',value===4.3);$('zoomyBtn').classList.toggle('selected',value!==4.3);$('gentleBtn').setAttribute('aria-pressed',String(value===4.3));$('zoomyBtn').setAttribute('aria-pressed',String(value!==4.3))}
+function stepRide(dt){
+ if(mode==='ride'&&!paused&&$('modal').hidden&&!document.hidden){rideDistance+=dt*speed;rideElapsed+=dt;while(starCount<targets.length&&rideDistance+.65>=targets[starCount].distance){setStars(starCount+1);chime()}
+ const done=(rideDistance-3)/model.total;$('rideProgress').textContent=`${Math.min(100,Math.floor(done*100))}%`;if(done>=1){rideDistance=3+model.total;completeRide()}}
+}
+function animate(time){
+ animationId=requestAnimationFrame(animate);if(contextLost)return;const dt=Math.min(.05,(time-lastTime)/1000||0);lastTime=time;
+ if(mode==='build'){
+  renderer.target=V.lerp(renderer.target,cameraTarget,reducedMotion?1:Math.min(1,dt*7));renderer.span+=(cameraSpan-renderer.span)*(reducedMotion?1:Math.min(1,dt*7));renderer.angle+=(cameraAngle-renderer.angle)*(reducedMotion?1:Math.min(1,dt*7));
+  if(model.closed&&!reducedMotion&&$('modal').hidden&&!document.hidden)parkDistance+=dt*2.2;
+ }else stepRide(dt);
+ const frame=C.sample(model,mode==='ride'?rideDistance:parkDistance),p=C.piece(model.end,'straight').samples[0].p;
+ renderer.render({mode,frame,marker:!model.closed?p:null,ghostMatrix,ghostValid,stars:mode==='ride'?starsForRide(reducedMotion?0:rideElapsed):[],time:reducedMotion?0:time/1000});
+ if(mode==='build'){
+  const at=model.closed?[-12,4,-8]:V.add(p,[0,2.1,0]),screen=renderer.project(at);$('endLabel').style.left=screen.x+'px';$('endLabel').style.top=screen.y+'px';
+ }
+}
+function onPointerMove(e){
+ if(drag&&e.pointerId===drag.id){
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.action&&Math.hypot(dx,dy)>9)drag.action=drag.touch&&Math.abs(dx)>Math.abs(dy)*1.5?'scroll':'piece';
+  if(drag.action==='scroll'){$('pieceTray').scrollLeft=drag.scroll-dx;return}
+  if(drag.action!=='piece')return;e.preventDefault();showPreview(drag.type);$('dragChip').hidden=false;$('dragChip').textContent=C.TYPES[drag.type].name;$('dragChip').style.left=e.clientX+'px';$('dragChip').style.top=e.clientY+'px';
+  const rect=$('world').getBoundingClientRect(),port=[model.end.x*C.U,C.BASE+model.end.level*C.H,model.end.z*C.U],screen=renderer.project(port),local=[e.clientX-rect.left,e.clientY-rect.top],radius=rect.width<600?105:125;
+  drag.snapped=local[1]>=0&&local[1]<rect.height&&Math.hypot(local[0]-screen.x,local[1]-screen.y)<radius;
+  if(drag.snapped){ghostMatrix=null;$('endLabelText').textContent=ghostValid?'LET GO TO CONNECT':'TRY ANOTHER PIECE'}else{
+   const ground=renderer.groundPoint(local[0],local[1],port[1]),delta=V.sub(ground,port);ghostMatrix=M.identity();ghostMatrix[12]=delta[0];ghostMatrix[13]=delta[1];ghostMatrix[14]=delta[2];$('endLabelText').textContent='BRING IT HERE';
+  }
+ }else if(pan&&e.pointerId===pan.id){
+  const dx=e.clientX-pan.x,dy=e.clientY-pan.y,scale=renderer.span/$('world').clientHeight;
+  cameraTarget=V.add(pan.target,V.add(V.mul(renderer.right,-dx*scale),V.mul(renderer.up,dy*scale)));cameraTarget[1]=pan.target[1];
+ }
+}
+function onPointerUp(e){
+ if(drag&&e.pointerId===drag.id){const d=drag;drag=null;$('dragChip').hidden=true;clearPreview();if(!d.action)addPiece(d.type);else if(d.action==='piece'&&d.snapped)addPiece(d.type);else if(d.action==='piece')showToast('Bring it to the glowing end — or simply tap the piece.');try{d.button.releasePointerCapture(e.pointerId)}catch(_){} }
+ if(pan&&e.pointerId===pan.id)pan=null;
+}
+$('goHome').onclick=()=>{finishToken++;rumble?.pause();location.replace('./')};
+function initEvents(){
+ const fox=$('foxy').getContext('2d');
+ if(fox&&window.drawFox){fox.translate(52,48);window.drawFox(fox,.4)}
+ $('guide').onclick=()=>{const p=suggested();if(p)addPiece(p)};
+ window.addEventListener('pagehide',()=>rumble?.pause());
+ document.querySelectorAll('.piece-card').forEach(b=>{
+  b.addEventListener('pointerdown',e=>{if(b.disabled||drag||e.button>0)return;e.preventDefault();b.focus();b.setPointerCapture(e.pointerId);drag={id:e.pointerId,type:b.dataset.type,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch',action:null,scroll:$('pieceTray').scrollLeft,snapped:false,button:b};showPreview(b.dataset.type)});
+  b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!drag&&!b.disabled)showPreview(b.dataset.type)});
+  b.addEventListener('pointerleave',()=>{if(!drag)clearPreview()});
+  b.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType&&!b.disabled)addPiece(b.dataset.type)}); // Keyboard / assistive activation.
+ });
+ window.addEventListener('pointermove',onPointerMove,{passive:false});window.addEventListener('pointerup',onPointerUp);
+ window.addEventListener('pointercancel',()=>{drag=null;pan=null;$('dragChip').hidden=true;clearPreview()});
+ $('world').addEventListener('pointerdown',e=>{if(mode!=='build'||busy||drag||pan||e.button>0)return;clearPreview();pan={id:e.pointerId,x:e.clientX,y:e.clientY,target:[...cameraTarget]};$('world').setPointerCapture(e.pointerId)});
+ $('world').addEventListener('wheel',e=>{if(mode!=='build')return;e.preventDefault();cameraSpan=Math.max(15,Math.min(290,cameraSpan*Math.exp(e.deltaY*.001)));},{passive:false});
+ $('finishBtn').onclick=finishTrack;$('rideBtn').onclick=startRide;$('undoBtn').onclick=undo;$('clearBtn').onclick=startOver;$('exampleBtn').onclick=examples;$('helpBtn').onclick=help;
+ $('soundBtn').onclick=()=>{muted=!muted;updateSound();chime();soundRide()};$('zoomIn').onclick=()=>cameraSpan=Math.max(15,cameraSpan*.82);$('zoomOut').onclick=()=>cameraSpan=Math.min(290,cameraSpan/ .82);$('fitView').onclick=()=>fitCamera();$('turnView').onclick=()=>{cameraAngle+=Math.PI/4;fitCamera()};
+ $('backBtn').onclick=backToBuild;$('pauseBtn').onclick=togglePause;$('gentleBtn').onclick=()=>setSpeed(4.3);$('zoomyBtn').onclick=()=>setSpeed(8.1);
+ $('closeModal').onclick=()=>{closeModal();if(mode==='ride'&&rideDistance>=3+model.total)backToBuild()};$('modal').addEventListener('pointerdown',e=>{if(e.target===$('modal')){$('closeModal').click()}});
+ $('openTrack').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{if(file.size>50000)throw Error('That file is too large for a little track.');const data=JSON.parse(await file.text());if(data.schema!=='little-coaster/1')throw Error('Please choose a saved Little Coaster track file.');const checked=C.validate(data.pieces);if(!checked.ok)throw Error(checked.reason);closeModal();if(mode==='ride')backToBuild();changeTrack(data.pieces,{guide:null});showToast('Your saved coaster is back!')}catch(err){closeModal();showToast(err.message||'We could not open that track file.')}finally{e.target.value=''}
+ });
+ window.addEventListener('resize',()=>{if(mode==='build')fitCamera()});
+ window.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(!$('modal').hidden){
+   if(e.key==='Escape'){$('closeModal').click();e.preventDefault()}
+   if(e.key==='Tab'){const f=$('modal').querySelectorAll('button:not(:disabled),input'),first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
+   return;
+  }
+  if(e.target instanceof HTMLInputElement)return;
+  if(e.key==='Escape'){if(busy){finishToken++;busy=false;updateUI();showToast('Helping hand cancelled. Your track is unchanged.')}if(mode==='ride')backToBuild();clearPreview()}
+  if(e.code==='Space'){e.preventDefault();mode==='ride'?togglePause():startRide()}
+  if(mode==='build'){if(/^[1-8]$/.test(e.key)){e.preventDefault();addPiece(palette[Number(e.key)-1])}if(e.key.toLowerCase()==='f'){e.preventDefault();finishTrack()}if(e.key==='Backspace'){e.preventDefault();undo()}}
+ });
+ document.addEventListener('visibilitychange',()=>{lastTime=performance.now();if(document.hidden&&audio)audio.suspend();soundRide()});
+ $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;paused=true;soundRide();showToast('The 3D display was interrupted. Reopen the game to continue; the last track was saved when possible.',true)});
+}
+function boot(){
+ try{
+  renderer=new Renderer($('world'));let initial=['station','straight','right'];
+  try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');if(saved&&saved.schema==='little-coaster/1'){const v=C.validate(saved.pieces);if(v.ok){initial=saved.pieces;trail=typeof saved.trail==='string'&&pathFits(initial,saved.trail)?saved.trail:null}}}catch(_){}
+  model=C.build(initial);renderer.rebuild(model);renderer.resize();fitCamera(true);initEvents();updateUI();updateSound();$('loading').hidden=true;requestAnimationFrame(animate);
+  window.LittleCoaster=Object.freeze({version:'0.2.0',getState:()=>({trail,next:suggested(),starCount,types:[...model.types],end:{...model.end},closed:model.closed,mode,busy,paused,pieces:model.types.length,length:model.total,rideDistance,speed,renderer:renderer.kind,endpoint:renderer.project([model.end.x*C.U,C.BASE+model.end.level*C.H,model.end.z*C.U])}),audit:()=>C.validate(model.types),...(location.search.includes('test=1')?{advanceRide:seconds=>{stepRide(seconds)}}:{})});
+ }catch(err){
+  console.error(err);$('loading').hidden=true;const box=document.createElement('div');box.className='error-message';const title=document.createElement('h2');title.textContent='Let’s get your park open.';const p=document.createElement('p');p.textContent=err.message||'Please open this file in Chrome with 3D graphics enabled.';box.append(title,p);$('stage').append(box);$('finishBtn').disabled=true;$('rideBtn').disabled=true;
+ }
+}
+boot();
+})();
+</script>
+</body>
+</html>

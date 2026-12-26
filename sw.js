@@ -2,11 +2,11 @@
 // All releases use the original launcher. Only activate after the complete
 // matching set is available. Never reload a ride in progress.
 const PREFIX='ride-workshop-shell-';
-const VERSION=PREFIX+'pages-dc17561f8cf1';
+const VERSION=PREFIX+'pages-15-classics';
 const base=self.registration.scope;
-// GitHub Pages serves the test launcher at its filename.
+// GitHub Pages preserves HTML file extensions.
 const assets=new Set([
-  './','try.html','rehearsal.js','manifest.webmanifest','apple-touch-icon.png','Nunito_700Bold.ttf',
+  './','try.html','dots.html','coaster.html','rehearsal.js','manifest.webmanifest','apple-touch-icon.png','Nunito_700Bold.ttf',
   'style.css','invent.css','logo.svg','meadow.webp','summit.webp',
   'speedboat.webp','truck.webp','skyride.webp','boat.mp3','coaster.mp3','mine.mp3','car.mp3','tile0.webp','tile1.webp','tile2.webp','ear.js','fox.js','props.js',
   'scenery.js','everest.js','alpine.js','wind.js','tunnel.js',
@@ -27,14 +27,16 @@ async function install(){
     for(const url of assets){
       if(url===base)continue;
       const file=await shell.match(url,{ignoreVary:true});
-      if(!file||file.redirected||(url!==base+'try.html'&&/text\/html/i.test(file.headers.get('content-type'))))throw Error('Missing game file');
+      if(!file||file.redirected||(![base+'try.html',base+'dots.html',base+'coaster.html'].includes(url)&&/text\/html/i.test(file.headers.get('content-type'))))throw Error('Missing game file');
+      if(url===base+'dots.html'&&!(await file.text()).includes('<title>Happy Dots · My Games</title>'))throw Error('Missing dots');
+      if(url===base+'coaster.html'&&!(await file.text()).includes('<title>Little Coaster · My Games</title>'))throw Error('Missing builder');
       if(url===base+'phrases.js'&&!(await file.text()).includes('jumpSizes'))throw Error('Older recipes');
       if(url===base+'world.js'&&!(await file.text()).includes('window.TruckRide'))throw Error('Older ride');
       if(url===base+'try.html'&&!(await file.text()).includes('rehearsal.js'))throw Error('Older test page');
-      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 14.'))throw Error('Older test script');
+      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 15.'))throw Error('Older test script');
       if(url===base+'ear.js'&&!(await file.text()).includes('captureRevision:2,conversationRevision:1'))throw Error('Older listener');
-      if(url===base+'game.js'&&!(await file.text()).includes('Ride Park voice pack 14.'))throw Error('Older game script');
-      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 14.'))throw Error('Older game styles');
+      if(url===base+'game.js'&&!(await file.text()).includes('Ride Park voice pack 15.'))throw Error('Older game script');
+      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 15.'))throw Error('Older game styles');
     }
   }catch(err){
     await caches.delete(VERSION);

@@ -532,6 +532,72 @@
     }
     return Object.freeze({learn,match,clear});
   }
+  // Supervised phrase shortcuts for a device without local dictation.
+  // These are five meanings assigned by an adult, not a speech transcript
+  // or speaker identity. The bank never consults or writes a child's words.
+  function parentPhrases(){
+    const ids=new Set(['jump','boat','plane','yes','no']),bank=new Map();
+    let used=new WeakSet();
+    const count=id=>bank.get(id)?.length||0;
+    function pieces(t){
+      if(!valid(t))return null;
+      // An empty split marks damage, too many gaps or a discarded syllable.
+      // Keep every clear part in order. Comparing the pieces separately
+      // tolerates a different pause length without swallowing a soft word.
+      const clips=separated.get(t)??[t];
+      if(!clips.length||clips.length>4)return null;
+      for(const word of clips){
+        if(!canTeachWhole(word)||word.length<9||
+          !word.some(f=>f.some((v,k)=>k&&v!==word[0][k])))return null;
+      }
+      return clips;
+    }
+    function score(a,b){
+      if(a.length!==b.length)return Infinity;
+      let worst=0;
+      for(let i=0;i<a.length;i++){
+        const x=a[i],y=b[i];
+        if(Math.max(x.length,y.length)>1.5*Math.min(x.length,y.length))return Infinity;
+        worst=Math.max(worst,distance(x,y));
+      }
+      return worst;
+    }
+    // A changed syllable can disappear into the average of a long phrase.
+    // Check local coverage in both directions over the complete alignment.
+    const supported=(x,y)=>x.every((word,i)=>locallySupported(word,y[i]));
+    function add(id,t){
+      if(!ids.has(id)||count(id)>=2||used.has(t))return false;
+      const input=pieces(t);
+      if(!input)return false;
+      const refs=bank.get(id)||[];
+      if(refs.length&&(score(input,refs[0])>.48||!supported(input,refs[0])))return false;
+      for(const [other,examples] of bank){
+        if(other!==id&&examples.some(r=>score(input,r)<=.66))return false;
+      }
+      refs.push(input.map(word=>word.map(f=>f.slice())));
+      bank.set(id,refs);used.add(t);return true;
+    }
+    function match(t){
+      const input=pieces(t);
+      if(!input)return null;
+      const ranked=[];
+      for(const [id,refs] of bank){
+        const ds=refs.map(r=>score(input,r)).sort((a,b)=>a-b);
+        if(Number.isFinite(ds[0]))ranked.push({id,near:ds[0],far:ds[1]});
+      }
+      const [best,next]=ranked.sort((a,b)=>a.near-b.near);
+      // A single example may veto a close decision but never make one.
+      if(!best||!(best.far<=.48)||best.near>(best.id==='yes' ? .33 : .37)||
+         next&&next.near<=best.far*1.23+.08)return null;
+      return bank.get(best.id).every(r=>supported(input,r))?best.id:null;
+    }
+    function clear(){
+      for(const refs of bank.values())for(const example of refs)
+        for(const word of example)for(const frame of word)frame.fill(0);
+      bank.clear();used=new WeakSet();
+    }
+    return Object.freeze({add,count,match,clear});
+  }
   // UI hints only. Never turn a close call into an automatic action.
   // Do not show a pair if three choices tie or a hidden word fits better.
   function candidates(t,keys) {
@@ -1055,5 +1121,5 @@
       begin().catch(e=>finish(['NotAllowedError','SecurityError','PermissionDeniedError'].includes(e.name) ? 'permission' : 'unavailable'));
     });
   }
-  window.Ear=Object.freeze({version:7,captureRevision:2,conversationRevision:1,phraseRevision:1,parts,canTeachWhole,lessonGroup,guest,learnedKeys:()=>[...words.keys()],hear,cancel,learn,forget,match,matchPhrase,matchSequence,ideaKeys:()=>[...words.keys()].filter(k=>k.startsWith('idea.')),candidates,lesson,report,confusions,needsHelp,undoLesson,canUndo:()=>!!lastLesson,endLesson:()=>{lastLesson=null},count:key=>words.get(key)?.length||0});
+  window.Ear=Object.freeze({version:7,captureRevision:2,conversationRevision:1,phraseRevision:1,parts,canTeachWhole,lessonGroup,guest,parentPhrases,learnedKeys:()=>[...words.keys()],hear,cancel,learn,forget,match,matchPhrase,matchSequence,ideaKeys:()=>[...words.keys()].filter(k=>k.startsWith('idea.')),candidates,lesson,report,confusions,needsHelp,undoLesson,canUndo:()=>!!lastLesson,endLesson:()=>{lastLesson=null},count:key=>words.get(key)?.length||0});
 })();

@@ -243,6 +243,33 @@
     }
     return changed&&core>=4;
   }
+  // Only clear gaps from this capture can authorize multiple words.
+  // A good match of joined words must never manufacture teaching clips.
+  // Cloning keeps later UI edits away from the original pending turn.
+  function wordClip(t){
+    return canTeachWhole(t)&&t.length>=9&&t.some(f=>f.some((v,k)=>k&&v!==t[0][k]));
+  }
+  function teachableParts(t){
+    if(!valid(t))return [];
+    const clips=separated.get(t)??[t];
+    if(!clips.length||clips.length>4||!clips.every(wordClip))return [];
+    // Do not label indistinguishable sounds as two different words.
+    for(let i=1;i<clips.length;i++){
+      for(let j=0;j<i;j++)if(distance(clips[i],clips[j])<=.065)return [];
+    }
+    return clips.map(word=>word.map(f=>f.slice()));
+  }
+  // The isolated test drive uses the same path with fixed synthetic
+  // features. This constructor is absent from the real game's public API.
+  function exampleParts(clips){
+    if(!Array.isArray(clips)||clips.length<2||clips.length>4||!Array.from(clips).every(wordClip))return null;
+    const copy=clips.map(t=>t.map(f=>f.slice())),turn=copy.flat();
+    if(!valid(turn))return null;
+    separated.set(turn,copy);
+    confirmOnly.add(turn);
+    return turn;
+  }
+
   // Banded, symmetric dynamic time warping. The cost of a diagonal move
   // accounts for both frames so paths of different lengths are comparable.
   function distance(a,b) {
@@ -387,31 +414,48 @@
     words.set(key,retain(words.get(key)||[],t));
     return persist();
   }
-  function applyLessons(rows){
+  // All patterns share a single dictionary write. If the device refuses
+  // the separate progress or confusion writes, retain the complete group
+  // in memory and try to restore the old on-disk values as a set.
+  function persistGroup(){
+    let prior;
+    try{prior=[slot,checkSlot,pairSlot].map(key=>[key,localStorage.getItem(key)])}
+    catch{return false}
+    if(persist())return true;
+    for(const [key,value] of prior){
+      try{
+        if(value===localStorage.getItem(key))continue;
+        if(value==null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+      }catch{}
+    }
+    return false;
+  }
+  function applyLessons(rows,group=false){
     const previous=rows.map(({key})=>({key,patterns:words.get(key),results:checks.get(key)}));
-    lastLesson={previous,misses};
+    lastLesson={previous,misses,group,ticket:Object.freeze({})};
     // Evaluate the guesses before adding any of the new sound patterns.
     for(const {key,t,outcome,guess} of rows)updateMisses(key,t,outcome,guess);
     for(const {key,t,outcome} of rows){
       if(['m','s','?'].includes(outcome))checks.set(key,((checks.get(key)||'')+outcome).slice(-6));
       words.set(key,retain(words.get(key)||[],t));
     }
-    return persist();
+    return group?persistGroup():persist();
   }
   function lesson(key,t,outcome,guess){
     if(typeof key!=='string'||!key||!valid(t))return false;
     return applyLessons([{key,t,outcome,guess}]);
   }
   function lessonGroup(rows){
-    if(!Array.isArray(rows)||!rows.length||rows.length>3)return false;
+    if(!Array.isArray(rows)||!rows.length||rows.length>4)return false;
     const keys=new Set(),clips=new Set();
     for(const row of rows){
-      if(!row||!pictureIds.has(row.key)||!valid(row.t)||keys.has(row.key)||clips.has(row.t)||
+      if(!row||!guestLabels.has(row.key)||!wordClip(row.t)||keys.has(row.key)||clips.has(row.t)||
           (row.outcome!=null&&!['m','s','?'].includes(row.outcome))||
           (row.guess!=null&&!pictureIds.has(row.guess)))return false;
+      for(const clip of clips)if(distance(clip,row.t)<=.065)return false;
       keys.add(row.key);clips.add(row.t);
     }
-    return applyLessons(rows);
+    return applyLessons(rows,true);
   }
   function undoLesson(){
     if(!lastLesson)return false;
@@ -420,8 +464,9 @@
       if(results)checks.set(key,results);else checks.delete(key);
     }
     misses=lastLesson.misses;
+    const group=lastLesson.group;
     lastLesson=null;
-    return persist();
+    return group?persistGroup():persist();
   }
   function report(key){
     const log=checks.get(key)||'';
@@ -976,6 +1021,22 @@
     return {parts:best.parts,strong:false,composed:true};
   }
 
+  // Match a *new* arrangement of familiar game words. This path can
+  // suggest a preview, never execute a command or provide teaching cuts.
+  // Restrict proposals to content labels while keeping *all* stored
+  // references (including commands and entire games) as competing vetoes.
+  function wordChain(t,keys){
+    if(!valid(t)||!keys||typeof keys==='string'||typeof keys[Symbol.iterator]!=='function')return [];
+    if(separated.has(t)?teachableParts(t).length<2:!wordClip(t))return [];
+    const visible=new Set();
+    for(const k of keys){
+      if(!guestLabels.has(k))return [];
+      visible.add(k);
+    }
+    const suggestion=matchSequence(t,visible);
+    return suggestion?.parts||[];
+  }
+
   function cancel() {
     if(active) active('cancel');
   }
@@ -1121,5 +1182,5 @@
       begin().catch(e=>finish(['NotAllowedError','SecurityError','PermissionDeniedError'].includes(e.name) ? 'permission' : 'unavailable'));
     });
   }
-  window.Ear=Object.freeze({version:7,captureRevision:2,conversationRevision:1,phraseRevision:1,parts,canTeachWhole,lessonGroup,guest,parentPhrases,learnedKeys:()=>[...words.keys()],hear,cancel,learn,forget,match,matchPhrase,matchSequence,ideaKeys:()=>[...words.keys()].filter(k=>k.startsWith('idea.')),candidates,lesson,report,confusions,needsHelp,undoLesson,canUndo:()=>!!lastLesson,endLesson:()=>{lastLesson=null},count:key=>words.get(key)?.length||0});
+  window.Ear=Object.freeze({version:7,captureRevision:2,conversationRevision:1,phraseRevision:1,teachableParts,wordChain,...(window.foxTestDrive===true?{exampleParts}:{}),parts,canTeachWhole,lessonGroup,guest,parentPhrases,learnedKeys:()=>[...words.keys()],hear,cancel,learn,forget,match,matchPhrase,matchSequence,ideaKeys:()=>[...words.keys()].filter(k=>k.startsWith('idea.')),candidates,lesson,report,confusions,needsHelp,undoLesson,lessonTicket:()=>lastLesson?.ticket||null,canUndo:()=>!!lastLesson,endLesson:()=>{lastLesson=null},count:key=>words.get(key)?.length||0});
 })();

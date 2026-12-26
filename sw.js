@@ -2,7 +2,7 @@
 // All releases use the original launcher. Only activate after the complete
 // matching set is available. Never reload a ride in progress.
 const PREFIX='ride-workshop-shell-';
-const VERSION=PREFIX+'pages-18-classics';
+const VERSION=PREFIX+'pages-19-classics';
 const base=self.registration.scope;
 // GitHub Pages preserves HTML file extensions.
 const assets=new Set([
@@ -34,12 +34,12 @@ async function install(){
       if(url===base+'world.js'&&!(await file.text()).includes('window.TruckRide'))throw Error('Older ride');
       if(url===base+'try.html'){
         const trial=await file.text();
-        if(!trial.includes('rehearsal.js?v=18')||!trial.includes('invent.css?v=18'))throw Error('Older test page');
+        if(!trial.includes('rehearsal.js?v=19')||!trial.includes('invent.css?v=19'))throw Error('Older test page');
       }
-      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 18.'))throw Error('Older test script');
-      if(url===base+'ear.js'&&!(await file.text()).includes('parentPhrases,'))throw Error('Older listener');
-      if(url===base+'game.js'&&!(await file.text()).includes('Ride Park voice pack 18.'))throw Error('Older game script');
-      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 18.'))throw Error('Older game styles');
+      if(url===base+'rehearsal.js'&&!(await file.text()).includes('Ride Park voice pack 19.'))throw Error('Older test script');
+      if(url===base+'ear.js'&&!(await file.text()).includes('function wordChain('))throw Error('Older listener');
+      if(url===base+'game.js'&&!(await file.text()).includes('Ride Park voice pack 19.'))throw Error('Older game script');
+      if(url===base+'invent.css'&&!(await file.text()).includes('Ride Park styles 19.'))throw Error('Older game styles');
     }
   }catch(err){
     await caches.delete(VERSION);
@@ -60,8 +60,8 @@ self.addEventListener('fetch',event=>{
   let key=req.url===base+'index.html'?base:req.url;
   // A previous worker passes these versioned assets through to the server.
   // This release already has the same, verified pair in its offline copy.
-  if(key===base+'rehearsal.js?v=18')key=base+'rehearsal.js';
-  if(key===base+'invent.css?v=18')key=base+'invent.css';
+  if(key===base+'rehearsal.js?v=19')key=base+'rehearsal.js';
+  if(key===base+'invent.css?v=19')key=base+'invent.css';
   // Exclude all other origins, query strings, account paths and APIs.
   if(!assets.has(key))return;
   event.respondWith((async()=>{
